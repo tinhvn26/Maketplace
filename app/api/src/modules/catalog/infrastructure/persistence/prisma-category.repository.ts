@@ -72,7 +72,7 @@ export class PrismaCategoryRepository {
         const before = await tx.catalogCategory.findUnique({
           where: { id: category.id },
         });
-        if (!before) throw new CatalogNotFoundError('Category not found');
+        if (!before) throw new CatalogNotFoundError('Không tìm thấy danh mục');
         await assertCatalogWrite(tx, context, null);
         if (before.version !== expectedVersion)
           throw new CatalogVersionConflictError();
@@ -137,7 +137,7 @@ export class PrismaCategoryRepository {
         this.prisma.$transaction(async (tx) => {
           await tx.$executeRaw`UPDATE "CatalogCategory" SET "version" = "version" WHERE "id" = ${id}`;
           const before = await tx.catalogCategory.findUnique({ where: { id } });
-          if (!before) throw new CatalogNotFoundError('Category not found');
+          if (!before) throw new CatalogNotFoundError('Không tìm thấy danh mục');
           await assertCatalogWrite(tx, context, null);
           if (before.version !== expectedVersion)
             throw new CatalogVersionConflictError();
@@ -151,7 +151,7 @@ export class PrismaCategoryRepository {
           });
           if (deleted.count !== 1)
             throw new CatalogConflictError(
-              'Category still contains products or child categories',
+              'Danh mục vẫn còn sản phẩm hoặc danh mục con',
             );
           await auditCatalog(
             tx,
@@ -175,14 +175,14 @@ export class PrismaCategoryRepository {
     while (current !== null) {
       if (seen.has(current))
         throw new CatalogConflictError(
-          'Category hierarchy cannot contain cycles',
+          'Cây danh mục không được có vòng lặp',
         );
       seen.add(current);
       const parent = await tx.catalogCategory.findUnique({
         where: { id: current },
         select: { parentId: true },
       });
-      if (!parent) throw new CatalogNotFoundError('Parent category not found');
+      if (!parent) throw new CatalogNotFoundError('Không tìm thấy danh mục cha');
       current = parent.parentId;
     }
   }

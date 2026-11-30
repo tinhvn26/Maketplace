@@ -57,7 +57,7 @@ export class CatalogSellerService {
     await this.shops.requireManageable(shopId, actor);
     const state = await this.workflow.load(id, shopId);
     if (!state)
-      throw new CatalogNotFoundError('Product not found in this shop');
+      throw new CatalogNotFoundError('Không tìm thấy sản phẩm trong cửa hàng này');
     return state;
   }
 
@@ -106,7 +106,7 @@ export class CatalogSellerService {
   ): Promise<SellerProductState> {
     await this.shops.requireManageable(shopId, actor);
     if (input.shopId !== undefined && input.shopId !== shopId)
-      throw new CatalogValidationError('Shop ID must match the route');
+      throw new CatalogValidationError('Mã cửa hàng phải khớp với đường dẫn');
     const product = Product.create({
       id: this.ids.next(),
       shopId,
@@ -223,7 +223,7 @@ export class CatalogSellerService {
   ) {
     await this.get(shopId, id, actor);
     if (input.revisionVersion === undefined)
-      throw new CatalogValidationError('revisionVersion is required');
+      throw new CatalogValidationError('revisionVersion là bắt buộc');
     return this.workflow.withdraw(
       id,
       input.version,
@@ -244,7 +244,7 @@ export class CatalogSellerService {
       throw new CatalogVersionConflictError();
     if (state.revision?.status === 'PENDING')
       throw new CatalogConflictError(
-        'Withdraw the pending review before editing',
+        'Hãy rút yêu cầu duyệt đang chờ trước khi sửa',
       );
     const product = Product.restore(state.revision?.snapshot ?? state.product);
     await change(product);
@@ -276,7 +276,7 @@ export class CatalogSellerService {
 
   private async validateCategory(product: ProductSnapshot) {
     const category = await this.catalog.findCategoryById(product.categoryId);
-    if (!category) throw new CatalogNotFoundError('Category not found');
+    if (!category) throw new CatalogNotFoundError('Không tìm thấy danh mục');
     validateVariantsForCategory(category, product.variants);
   }
 
@@ -290,7 +290,7 @@ export class CatalogSellerService {
       images.some((image) => !image || typeof image.assetId !== 'string')
     )
       throw new CatalogValidationError(
-        'Seller images must reference managed media assets',
+        'Ảnh của người bán phải tham chiếu tệp media được quản lý',
       );
     const assets = await this.media.resolveForShop(
       shopId,
@@ -301,7 +301,7 @@ export class CatalogSellerService {
     return images.map((image) => {
       const asset = byId.get(image.assetId!);
       if (!asset)
-        throw new CatalogValidationError('Image asset is unavailable');
+        throw new CatalogValidationError('Tệp ảnh không khả dụng');
       return {
         assetId: asset.id,
         url: asset.url,

@@ -51,7 +51,7 @@ export function createReservation(
 ): Reservation {
   const { now, ...rest } = input;
   if (rest.lines.length === 0)
-    throw new ReservationStateError('A reservation requires at least one line');
+    throw new ReservationStateError('Yêu cầu giữ hàng phải có ít nhất một dòng');
   return {
     ...rest,
     status: 'ACTIVE',
@@ -68,7 +68,7 @@ export function confirmReservation(
   if (reservation.status === 'ALLOCATED') return reservation;
   if (reservation.status !== 'ACTIVE' || isReservationExpired(reservation, now))
     throw new ReservationStateError(
-      'Only an unexpired active reservation can be confirmed',
+      'Chỉ có thể xác nhận lượt giữ hàng đang hoạt động và chưa hết hạn',
     );
   return {
     ...reservation,
@@ -85,14 +85,14 @@ export function shipReservationWarehouse(
 ): { reservation: Reservation; shipped: ReservationLine[] } {
   if (reservation.status !== 'ALLOCATED')
     throw new ReservationStateError(
-      'Only an allocated reservation can be shipped',
+      'Chỉ có thể giao lượt giữ hàng đã phân bổ',
     );
   const shipped = reservation.lines.filter(
     (line) => line.warehouseId === warehouseId && line.shippedAt === null,
   );
   if (shipped.length === 0)
     throw new ReservationStateError(
-      'This warehouse has nothing left to ship for the reservation',
+      'Kho này không còn hàng nào cần giao cho lượt giữ hàng',
     );
   const at = inventoryDate(now);
   const lines = reservation.lines.map((line) =>
@@ -119,7 +119,7 @@ export function releaseReservation(
   if (reservation.status === 'RELEASED') return { reservation, released: [] };
   if (reservation.status !== 'ACTIVE' && reservation.status !== 'ALLOCATED')
     throw new ReservationStateError(
-      'Only an active or allocated reservation can be released',
+      'Chỉ có thể huỷ lượt giữ hàng đang hoạt động hoặc đã phân bổ',
     );
   return {
     reservation: {
@@ -137,7 +137,7 @@ export function expireReservation(
   now: Date,
 ): { reservation: Reservation; released: ReservationLine[] } {
   if (!isReservationExpired(reservation, now))
-    throw new ReservationStateError('Reservation has not expired');
+    throw new ReservationStateError('Lượt giữ hàng chưa hết hạn');
   return {
     reservation: {
       ...reservation,

@@ -126,7 +126,7 @@ describe('Identity mail outbox delivery', () => {
       .send({ email })
       .expect(202);
     const queued = await context.prisma.identityMail.findFirstOrThrow({
-      where: { to: email, subject: 'Reset your Marketplate password' },
+      where: { to: email, subject: 'Đặt lại mật khẩu Marketplate' },
     });
     const otp = /^OTP: (\d{6})$/m.exec(queued.text)?.[1];
     expect(otp).toMatch(/^\d{6}$/);
@@ -208,7 +208,7 @@ describe('Identity mail outbox delivery', () => {
       .send({ email })
       .expect(202);
     const old = await context.prisma.identityMail.findFirstOrThrow({
-      where: { to: email, subject: 'Reset your Marketplate password' },
+      where: { to: email, subject: 'Đặt lại mật khẩu Marketplate' },
     });
     const send = vi
       .spyOn(mailer, 'send')

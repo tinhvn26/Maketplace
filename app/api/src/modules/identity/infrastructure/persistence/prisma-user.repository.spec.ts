@@ -720,7 +720,7 @@ describe('PrismaUserRepository account security transactions', () => {
   it('refuses bootstrap of an additional administrator', async () => {
     await createUser('ADMIN');
     await expect(bootstrapAdmin(prisma, user.emailNormalized)).rejects.toThrow(
-      'An active administrator already exists',
+      'Đã có quản trị viên đang hoạt động',
     );
     expect(await repository.findById(user.id)).toMatchObject({
       role: 'CUSTOMER',
@@ -734,7 +734,7 @@ describe('PrismaUserRepository account security transactions', () => {
       await prisma.user.update({ where: { id: user.id }, data: change });
       await expect(
         bootstrapAdmin(prisma, user.emailNormalized),
-      ).rejects.toThrow('An active, nondeleted account');
+      ).rejects.toThrow('Cần tài khoản đang hoạt động, chưa bị xoá');
     },
   );
 

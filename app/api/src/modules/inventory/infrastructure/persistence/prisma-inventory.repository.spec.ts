@@ -495,7 +495,7 @@ describe('Prisma inventory adapters', () => {
           reference: 'o',
           lines: line(3),
         }),
-      ).rejects.toThrow('Idempotency key');
+      ).rejects.toThrow('Khoá idempotency');
     });
 
     it('releases the unshipped part and expires unconfirmed holds', async () => {

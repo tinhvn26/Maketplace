@@ -509,7 +509,7 @@ describe('Inventory', () => {
         where: { id: v1 },
         data: { isActive: false },
       });
-      await expect(reserve('o1', 1)).rejects.toThrow(/not available/);
+      await expect(reserve('o1', 1)).rejects.toThrow(/hiện không thể mua/);
       await context.prisma.catalogVariant.update({
         where: { id: v1 },
         data: { isActive: true },
@@ -518,7 +518,7 @@ describe('Inventory', () => {
         where: { id: 'prod-mine' },
         data: { status: 'DRAFT' },
       });
-      await expect(reserve('o2', 1)).rejects.toThrow(/not available/);
+      await expect(reserve('o2', 1)).rejects.toThrow(/hiện không thể mua/);
       await context.prisma.catalogProduct.update({
         where: { id: 'prod-mine' },
         data: { status: 'PUBLISHED' },
@@ -527,7 +527,7 @@ describe('Inventory', () => {
         where: { id: shopId },
         data: { status: 'SUSPENDED' },
       });
-      await expect(reserve('o3', 1)).rejects.toThrow(/not available/);
+      await expect(reserve('o3', 1)).rejects.toThrow(/hiện không thể mua/);
       expect(await stockHeld()).toBe(0);
 
       // The existing shop rules also stop a suspended shop from changing its own stock.

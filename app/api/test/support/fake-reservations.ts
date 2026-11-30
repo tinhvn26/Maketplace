@@ -42,7 +42,7 @@ export class FakeReservations implements InventoryReservations {
 
   async get(reservationId: string): Promise<ReservationResult> {
     const reservation = this.reservations.get(reservationId);
-    if (!reservation) throw new InventoryNotFoundError('Reservation not found');
+    if (!reservation) throw new InventoryNotFoundError('Không tìm thấy lượt giữ hàng');
     return reservation;
   }
 
@@ -66,7 +66,7 @@ export class FakeReservations implements InventoryReservations {
       reservation.allocations.some((a) => a.shipped)
     )
       throw new ReservationStateError(
-        'Part of the reservation has already shipped',
+        'Một phần hàng giữ đã được giao',
       );
     this.calls.push(`release:${reservationId}`);
     if (reservation.status === 'RELEASED') return reservation;

@@ -37,7 +37,7 @@ export function normalizeCatalogBrowseQuery(
   });
   if (normalized.sort !== 'newest')
     throw new CatalogValidationError(
-      'Cursor browsing currently supports newest ordering',
+      'Phân trang bằng cursor hiện chỉ hỗ trợ sắp xếp mới nhất',
     );
   if (normalized.cursor !== undefined)
     decodeCatalogCursor(normalized.cursor, normalized);
@@ -93,7 +93,7 @@ export function decodeCatalogCursor(
     return { id: row.id, createdAt };
   } catch {
     throw new CatalogValidationError(
-      'Invalid cursor or cursor filters changed',
+      'Cursor không hợp lệ hoặc bộ lọc đã thay đổi',
     );
   }
 }

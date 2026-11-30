@@ -17,12 +17,12 @@ export interface ProductImageInput {
 
 export function normalizeProductImages(value: unknown): ProductImage[] {
   if (!Array.isArray(value) || value.length > CATALOG_LIMITS.images) {
-    throw new CatalogValidationError('Products may contain at most 10 images');
+    throw new CatalogValidationError('Sản phẩm có tối đa 10 ảnh');
   }
   const urls = new Set<string>();
   return value.map((image: unknown) => {
     if (typeof image !== 'object' || image === null || Array.isArray(image)) {
-      throw new CatalogValidationError('A product image must be an object');
+      throw new CatalogValidationError('Ảnh sản phẩm phải là đối tượng');
     }
     const input = image as Record<string, unknown>;
     if (
@@ -30,7 +30,7 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
       input.url.trim().length > CATALOG_LIMITS.imageUrl
     ) {
       throw new CatalogValidationError(
-        'Image URL must contain at most 2048 characters',
+        'URL ảnh có tối đa 2048 ký tự',
       );
     }
     let url: URL;
@@ -38,7 +38,7 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
       url = new URL(input.url.trim());
     } catch {
       throw new CatalogValidationError(
-        'Image URL must be an HTTP or HTTPS URL',
+        'URL ảnh phải là URL HTTP hoặc HTTPS',
       );
     }
     if (
@@ -49,11 +49,11 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
       url.href.length > CATALOG_LIMITS.imageUrl
     ) {
       throw new CatalogValidationError(
-        'Image URL must be HTTP or HTTPS without credentials and at most 2048 characters',
+        'URL ảnh phải là HTTP hoặc HTTPS, không chứa thông tin đăng nhập và có tối đa 2048 ký tự',
       );
     }
     if (urls.has(url.href)) {
-      throw new CatalogValidationError('Product image URLs must be unique');
+      throw new CatalogValidationError('URL ảnh sản phẩm phải không trùng nhau');
     }
     urls.add(url.href);
     const alt = input.alt === undefined ? '' : input.alt;
@@ -62,7 +62,7 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
       Array.from(alt).length > CATALOG_LIMITS.imageAlt
     ) {
       throw new CatalogValidationError(
-        'Image alternative text must contain at most 200 characters',
+        'Văn bản thay thế của ảnh có tối đa 200 ký tự',
       );
     }
     if (
@@ -72,17 +72,17 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
         input.assetId.length > 100)
     ) {
       throw new CatalogValidationError(
-        'Image asset ID must be a nonempty identifier',
+        'Mã tệp ảnh không được để trống',
       );
     }
     if (input.thumbnailUrl !== undefined) {
       if (typeof input.thumbnailUrl !== 'string')
-        throw new CatalogValidationError('Invalid thumbnail URL');
+        throw new CatalogValidationError('URL ảnh thu nhỏ không hợp lệ');
       let thumbnail: URL;
       try {
         thumbnail = new URL(String(input.thumbnailUrl));
       } catch {
-        throw new CatalogValidationError('Invalid thumbnail URL');
+        throw new CatalogValidationError('URL ảnh thu nhỏ không hợp lệ');
       }
       if (
         !['http:', 'https:'].includes(thumbnail.protocol) ||
@@ -90,7 +90,7 @@ export function normalizeProductImages(value: unknown): ProductImage[] {
         thumbnail.password ||
         thumbnail.href.length > 2048
       ) {
-        throw new CatalogValidationError('Invalid thumbnail URL');
+        throw new CatalogValidationError('URL ảnh thu nhỏ không hợp lệ');
       }
     }
     return {

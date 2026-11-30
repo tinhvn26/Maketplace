@@ -24,7 +24,7 @@ export class CatalogQuoteService implements CatalogPricing {
       input.lines.length > 100
     )
       throw new CatalogValidationError(
-        'Quote requires 1 to 100 unique variants',
+        'Báo giá cần từ 1 đến 100 biến thể không trùng nhau',
       );
     const ids = new Set<string>();
     for (const line of input.lines) {
@@ -39,7 +39,7 @@ export class CatalogQuoteService implements CatalogPricing {
         line.quantity > 999
       )
         throw new CatalogValidationError(
-          'Invalid quote item or duplicate variant',
+          'Dòng báo giá không hợp lệ hoặc biến thể bị trùng',
         );
       for (const value of [
         line.expectedProductVersion,
@@ -50,7 +50,7 @@ export class CatalogQuoteService implements CatalogPricing {
           (!Number.isSafeInteger(value) || value < 0 || value > 2147483647)
         )
           throw new CatalogValidationError(
-            'Invalid expected price or product version',
+            'Giá dự kiến hoặc phiên bản sản phẩm không hợp lệ',
           );
       }
       ids.add(line.variantId);
@@ -63,7 +63,7 @@ export class CatalogQuoteService implements CatalogPricing {
       const record = byId.get(line.variantId);
       if (!record)
         throw new CatalogNotFoundError(
-          'A requested variant is not available for purchase',
+          'Một biến thể được yêu cầu hiện không thể mua',
         );
       if (
         (line.expectedProductVersion !== undefined &&
@@ -72,7 +72,7 @@ export class CatalogQuoteService implements CatalogPricing {
           line.expectedUnitPriceAmount !== record.unitPriceAmount)
       )
         throw new CatalogConflictError(
-          'Catalog price or product changed; refresh the quote',
+          'Giá hoặc sản phẩm đã thay đổi; hãy lấy lại báo giá',
         );
       return {
         ...record,
@@ -87,7 +87,7 @@ export class CatalogQuoteService implements CatalogPricing {
     );
 
     if (!Number.isSafeInteger(totalAmount))
-      throw new CatalogValidationError('Quote total is too large');
+      throw new CatalogValidationError('Tổng báo giá quá lớn');
 
     return {
       lines,

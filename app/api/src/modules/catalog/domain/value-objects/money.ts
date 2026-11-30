@@ -10,7 +10,7 @@ export class Money {
   static vnd(amount: number): Money {
     if (!Number.isInteger(amount) || amount < 0 || amount > 2_147_483_647) {
       throw new CatalogValidationError(
-        'VND price must be an integer between 0 and 2147483647',
+        'Giá VND phải là số nguyên từ 0 đến 2147483647',
       );
     }
     return new Money(amount);

@@ -54,7 +54,7 @@ export function allocateStock(
     }
     if (remaining > 0)
       throw new InsufficientStockError(
-        `Not enough stock is available for variant ${line.variantId}`,
+        `Không đủ hàng cho biến thể ${line.variantId}`,
       );
   }
   return allocations;

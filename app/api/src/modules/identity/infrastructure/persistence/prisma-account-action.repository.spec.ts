@@ -48,7 +48,7 @@ describe('PrismaAccountActionRepository reset attempts with SQLite', () => {
       expiresAt: new Date(now.getTime() + 15 * 60_000),
       now,
       mail: {
-        subject: 'Reset your Marketplate password',
+        subject: 'Đặt lại mật khẩu Marketplate',
         text: 'Code: 123456',
       },
       ...overrides,
@@ -82,9 +82,9 @@ describe('PrismaAccountActionRepository reset attempts with SQLite', () => {
               ('legacy-verification', 'legacy-user', 'VERIFY_EMAIL', 'old-verify', 'legacy@example.com', 0, '2100-01-01T00:00:00.000Z');
             INSERT INTO "IdentityMail" ("id", "to", "subject", "text", "expiresAt", "sentAt")
             VALUES
-              ('pending-reset', 'legacy@example.com', 'Reset your Marketplate password', 'old reset link', '2100-01-01T00:00:00.000Z', NULL),
-              ('sent-reset', 'legacy@example.com', 'Reset your Marketplate password', 'sent reset link', '2100-01-01T00:00:00.000Z', CURRENT_TIMESTAMP),
-              ('pending-verification', 'legacy@example.com', 'Verify your Marketplate email', 'verification link', '2100-01-01T00:00:00.000Z', NULL);
+              ('pending-reset', 'legacy@example.com', 'Đặt lại mật khẩu Marketplate', 'old reset link', '2100-01-01T00:00:00.000Z', NULL),
+              ('sent-reset', 'legacy@example.com', 'Đặt lại mật khẩu Marketplate', 'sent reset link', '2100-01-01T00:00:00.000Z', CURRENT_TIMESTAMP),
+              ('pending-verification', 'legacy@example.com', 'Xác minh email Marketplate', 'verification link', '2100-01-01T00:00:00.000Z', NULL);
           `);
         }
         await connection.executeScript(

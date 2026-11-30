@@ -14,8 +14,8 @@ describe('PlainTextAccountActionMessageBuilder', () => {
     });
 
     expect(message).toEqual({
-      subject: 'Reset your Marketplate password',
-      text: 'Reset your password:\nOTP: 012345\nEnter this 6-digit code in Marketplate to set a new password.\n\nThis request expires in 15 minutes. If you did not request this, ignore this email.',
+      subject: 'Đặt lại mật khẩu Marketplate',
+      text: 'Đặt lại mật khẩu của bạn:\nOTP: 012345\nNhập mã gồm 6 chữ số này trong Marketplate để đặt mật khẩu mới.\n\nYêu cầu này hết hạn sau 15 phút. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
     });
   });
 
@@ -23,16 +23,16 @@ describe('PlainTextAccountActionMessageBuilder', () => {
     {
       purpose: 'VERIFY_EMAIL' as const,
       path: 'verify-email',
-      subject: 'Verify your Marketplate email',
+      subject: 'Xác minh email Marketplate',
       expiresInMinutes: 1440,
-      lifetime: '24 hours',
+      lifetime: '24 giờ',
     },
     {
       purpose: 'CHANGE_EMAIL' as const,
       path: 'change-email',
-      subject: 'Confirm your new Marketplate email',
+      subject: 'Xác nhận email mới cho Marketplate',
       expiresInMinutes: 15,
-      lifetime: '15 minutes',
+      lifetime: '15 phút',
     },
   ])('renders the $purpose link at the configured frontend path', (input) => {
     const builder = new PlainTextAccountActionMessageBuilder(
@@ -48,8 +48,8 @@ describe('PlainTextAccountActionMessageBuilder', () => {
     expect(message.text).toContain(
       `https://marketplate.example/app/${input.path}?token=token%2B%2F%3D%3F`,
     );
-    expect(message.text).toContain(`expires in ${input.lifetime}.`);
-    expect(message.text).not.toContain('Confirmation token:');
+    expect(message.text).toContain(`hết hạn sau ${input.lifetime}.`);
+    expect(message.text).not.toContain('Mã xác nhận:');
   });
 
   it.each(['VERIFY_EMAIL', 'CHANGE_EMAIL'] as const)(
@@ -59,7 +59,7 @@ describe('PlainTextAccountActionMessageBuilder', () => {
       const token = 'confirmation-token';
       const message = builder.build({ purpose, token, expiresInMinutes: 15 });
 
-      expect(message.text).toContain(`Confirmation token: ${token}`);
+      expect(message.text).toContain(`Mã xác nhận: ${token}`);
       expect(message.text).not.toContain('?token=');
     },
   );

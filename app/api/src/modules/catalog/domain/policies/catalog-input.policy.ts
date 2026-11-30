@@ -18,12 +18,12 @@ export const CATALOG_LIMITS = {
 
 export function catalogName(value: unknown, maximum: number): string {
   if (typeof value !== 'string') {
-    throw new CatalogValidationError('Name must be a string');
+    throw new CatalogValidationError('Tên phải là chuỗi');
   }
   const normalized = value.trim();
   if (!normalized || Array.from(normalized).length > maximum) {
     throw new CatalogValidationError(
-      `Name must contain 1 to ${maximum} characters`,
+      `Tên phải có từ 1 đến ${maximum} ký tự`,
     );
   }
   return normalized;
@@ -31,7 +31,7 @@ export function catalogName(value: unknown, maximum: number): string {
 
 export function catalogSlug(value: unknown): string {
   if (typeof value !== 'string') {
-    throw new CatalogValidationError('Slug must be a string');
+    throw new CatalogValidationError('Slug phải là chuỗi');
   }
   const normalized = value.trim().toLowerCase();
   if (
@@ -39,7 +39,7 @@ export function catalogSlug(value: unknown): string {
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)
   ) {
     throw new CatalogValidationError(
-      'Slug must contain lowercase letters, digits and single separating hyphens, up to 180 characters',
+      'Slug chỉ gồm chữ thường, chữ số và từng dấu gạch ngang phân cách, tối đa 180 ký tự',
     );
   }
   return normalized;
@@ -47,12 +47,12 @@ export function catalogSlug(value: unknown): string {
 
 export function catalogSku(value: unknown): string {
   if (typeof value !== 'string') {
-    throw new CatalogValidationError('SKU must be a string');
+    throw new CatalogValidationError('SKU phải là chuỗi');
   }
   const normalized = value.trim().toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(normalized)) {
     throw new CatalogValidationError(
-      'SKU must start with a letter or digit and contain up to 64 letters, digits, dots, underscores or hyphens',
+      'SKU phải bắt đầu bằng chữ cái hoặc chữ số và có tối đa 64 ký tự gồm chữ cái, chữ số, dấu chấm, gạch dưới hoặc gạch ngang',
     );
   }
   return normalized;
@@ -64,7 +64,7 @@ export function catalogDescription(value: unknown): string {
     Array.from(value).length > CATALOG_LIMITS.description
   ) {
     throw new CatalogValidationError(
-      'Description must be a string containing at most 5000 characters',
+      'Mô tả phải là chuỗi có tối đa 5000 ký tự',
     );
   }
   return value;
@@ -73,7 +73,7 @@ export function catalogDescription(value: unknown): string {
 export function catalogId(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new CatalogValidationError(
-      'A nonempty catalog identifier is required',
+      'Cần mã định danh danh mục sản phẩm không rỗng',
     );
   }
   return value.trim();
@@ -81,7 +81,7 @@ export function catalogId(value: unknown): string {
 
 export function catalogDate(value: unknown): Date {
   if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
-    throw new CatalogValidationError('A valid catalog timestamp is required');
+    throw new CatalogValidationError('Cần mốc thời gian hợp lệ');
   }
   return new Date(value.getTime());
 }

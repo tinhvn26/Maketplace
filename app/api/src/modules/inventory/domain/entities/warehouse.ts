@@ -25,7 +25,7 @@ function name(value: unknown): string {
     Array.from(value.trim()).length > 100
   )
     throw new InventoryValidationError(
-      'Warehouse name must contain 1 to 100 characters',
+      'Tên kho phải có từ 1 đến 100 ký tự',
     );
   return value.trim();
 }
@@ -35,7 +35,7 @@ function code(value: unknown): string {
     typeof value === 'string' ? value.trim().toUpperCase() : '';
   if (!/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(normalized))
     throw new InventoryValidationError(
-      'Warehouse code must be 1 to 32 letters, digits, hyphens or underscores',
+      'Mã kho phải có từ 1 đến 32 ký tự gồm chữ cái, chữ số, gạch ngang hoặc gạch dưới',
     );
   return normalized;
 }
@@ -47,7 +47,7 @@ function priority(value: unknown): number {
     (value as number) > 1000
   )
     throw new InventoryValidationError(
-      'Warehouse priority must be an integer from 0 to 1000',
+      'Độ ưu tiên của kho phải là số nguyên từ 0 đến 1000',
     );
   return value as number;
 }
@@ -61,11 +61,11 @@ export function createWarehouse(input: {
   now: Date;
 }): Warehouse {
   return {
-    id: inventoryId(input.id, 'warehouse identifier'),
+    id: inventoryId(input.id, 'mã kho'),
     shopId:
       input.shopId === null
         ? null
-        : inventoryId(input.shopId, 'shop identifier'),
+        : inventoryId(input.shopId, 'mã cửa hàng'),
     name: name(input.name),
     code: code(input.code),
     priority: priority(input.priority ?? 100),
@@ -89,10 +89,10 @@ export function updateWarehouse(
       changes.isActive === undefined)
   )
     throw new InventoryValidationError(
-      'Provide at least one warehouse detail to update',
+      'Hãy cung cấp ít nhất một thông tin kho cần cập nhật',
     );
   if (changes.isActive !== undefined && typeof changes.isActive !== 'boolean')
-    throw new InventoryValidationError('isActive must be a boolean');
+    throw new InventoryValidationError('isActive phải là true hoặc false');
   return {
     ...warehouse,
     name: changes.name === undefined ? warehouse.name : name(changes.name),

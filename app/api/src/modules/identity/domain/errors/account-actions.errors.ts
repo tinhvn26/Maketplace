@@ -1,7 +1,7 @@
 export class InvalidAccountActionError extends Error {
   readonly code = 'INVALID_ACCOUNT_ACTION';
   constructor() {
-    super('The code or token is invalid or has expired');
+    super('Mã hoặc token không hợp lệ hoặc đã hết hạn');
     this.name = 'InvalidAccountActionError';
   }
 }
@@ -9,7 +9,7 @@ export class InvalidAccountActionError extends Error {
 export class IncorrectAccountPasswordError extends Error {
   readonly code = 'INCORRECT_ACCOUNT_PASSWORD';
   constructor() {
-    super('The current password is incorrect');
+    super('Mật khẩu hiện tại không đúng');
     this.name = 'IncorrectAccountPasswordError';
   }
 }
@@ -17,7 +17,7 @@ export class IncorrectAccountPasswordError extends Error {
 export class InvalidEmailChangeError extends Error {
   readonly code = 'INVALID_EMAIL_CHANGE';
   constructor() {
-    super('The new email must be different from the current email');
+    super('Email mới phải khác email hiện tại');
     this.name = 'InvalidEmailChangeError';
   }
 }
@@ -25,7 +25,7 @@ export class InvalidEmailChangeError extends Error {
 export class InvalidAccountPasswordError extends Error {
   readonly code = 'INVALID_ACCOUNT_PASSWORD';
   constructor() {
-    super('The password must contain between 8 and 128 characters');
+    super('Mật khẩu phải có từ 8 đến 128 ký tự');
     this.name = 'InvalidAccountPasswordError';
   }
 }

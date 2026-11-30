@@ -9,7 +9,7 @@ export const CurrentUserId = createParamDecorator(
       .getRequest<AuthenticatedRequest>().userId;
 
     if (typeof userId !== 'string' || userId.trim().length === 0) {
-      throw new UnauthorizedException('An authenticated user is required');
+      throw new UnauthorizedException('Cần người dùng đã xác thực');
     }
 
     return userId;

@@ -51,7 +51,7 @@ export class PrismaOrderUnitOfWork implements OrderUnitOfWork {
         driver?.originalCode === 'SQLITE_BUSY' ||
         driver?.originalCode === 'SQLITE_LOCKED'
       )
-        throw new OrderVersionConflictError('Order storage is busy');
+        throw new OrderVersionConflictError('Hệ thống đơn hàng đang bận');
       // A unique violation no store translated must surface as 409, not 500.
       if (record(error)?.code === 'P2002') throw new OrderConflictError();
       throw error;

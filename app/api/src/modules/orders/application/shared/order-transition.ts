@@ -39,7 +39,7 @@ export async function requireActiveAccount(
 ): Promise<void> {
   if (!(await access.isActiveAccount(actor)))
     throw new OrderAccessDeniedError(
-      'An active account with current privileges is required',
+      'Cần tài khoản đang hoạt động với quyền hiện tại',
     );
 }
 
@@ -101,7 +101,7 @@ export async function releaseForCancel(
   reservationId: string,
 ): Promise<void> {
   const shipped = new OrderStateError(
-    'Stock for this order has already shipped',
+    'Hàng của đơn này đã được giao',
   );
   try {
     // Refused inside Inventory's write transaction, so a concurrent ship cannot slip past it.

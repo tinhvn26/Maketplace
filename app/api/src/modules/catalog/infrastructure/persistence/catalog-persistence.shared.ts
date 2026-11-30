@@ -116,18 +116,18 @@ export async function retryCatalogWrite<T>(
           continue;
         }
         throw new CatalogConflictError(
-          'Catalog storage is busy; retry the operation',
+          'Hệ thống lưu trữ đang bận; hãy thử lại',
         );
       }
       if (typeof error === 'object' && error !== null && 'code' in error) {
         if (error.code === 'P2002')
           throw new CatalogConflictError(
-            'A catalog slug or SKU is already in use',
+            'Slug hoặc SKU đã được sử dụng',
           );
         if (deleting && error.code === 'P2003')
-          throw new CatalogConflictError('Taxonomy resource is still in use');
+          throw new CatalogConflictError('Danh mục hoặc thương hiệu vẫn đang được sử dụng');
         if (error.code === 'P2003' || error.code === 'P2025')
-          throw new CatalogNotFoundError('Catalog resource not found');
+          throw new CatalogNotFoundError('Không tìm thấy dữ liệu');
       }
       throw error;
     }

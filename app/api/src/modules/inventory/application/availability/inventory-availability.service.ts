@@ -12,13 +12,13 @@ export class InventoryAvailabilityService {
     variantIds: readonly string[],
   ): Promise<Array<{ variantId: string; inStock: boolean }>> {
     if (!Array.isArray(variantIds) || variantIds.length < 1)
-      throw new InventoryValidationError('At least one variant is required');
+      throw new InventoryValidationError('Cần ít nhất một biến thể');
     const ids = [
-      ...new Set(variantIds.map((id) => inventoryId(id, 'variant identifier'))),
+      ...new Set(variantIds.map((id) => inventoryId(id, 'mã biến thể'))),
     ];
     if (ids.length > MAX_VARIANTS)
       throw new InventoryValidationError(
-        `At most ${MAX_VARIANTS} variants can be checked at once`,
+        `Chỉ được kiểm tra tối đa ${MAX_VARIANTS} biến thể mỗi lần`,
       );
     const rows = await this.unitOfWork.read((tx) =>
       tx.stocks.availability(ids),

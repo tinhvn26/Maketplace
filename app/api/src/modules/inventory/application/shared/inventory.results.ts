@@ -37,7 +37,7 @@ export function normalizePaging(page: number, limit: number) {
     limit > 100 ||
     (page - 1) * limit > 2_147_483_647
   )
-    throw new InventoryValidationError('Invalid pagination');
+    throw new InventoryValidationError('Phân trang không hợp lệ');
   return { page, limit };
 }
 

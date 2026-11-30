@@ -68,7 +68,7 @@ export class LocalMediaStorage implements MediaStorage {
 
   private async paths(key: string) {
     if (!storageKeyPattern.test(key))
-      throw new MediaValidationError('Invalid media storage identifier');
+      throw new MediaValidationError('Mã lưu trữ media không hợp lệ');
     await mkdir(this.directory, { recursive: true });
     const directory = await realpath(this.directory);
     const original = join(directory, key);
@@ -76,7 +76,7 @@ export class LocalMediaStorage implements MediaStorage {
     for (const path of [original, thumbnail]) {
       const local = relative(directory, path);
       if (isAbsolute(local) || local === '..' || local.startsWith(`..${sep}`))
-        throw new MediaValidationError('Invalid media storage path');
+        throw new MediaValidationError('Đường dẫn lưu trữ media không hợp lệ');
     }
     return { original, thumbnail };
   }

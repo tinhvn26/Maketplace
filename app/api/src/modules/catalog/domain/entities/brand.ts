@@ -38,7 +38,7 @@ export function updateBrand(
     input === null ||
     (input.name === undefined && input.slug === undefined)
   )
-    throw new CatalogValidationError('Provide a brand detail to update');
+    throw new CatalogValidationError('Hãy cung cấp thông tin thương hiệu cần cập nhật');
   return {
     ...createBrand({
       id: brand.id,

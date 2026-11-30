@@ -37,7 +37,7 @@ export async function recheckScope(
 ): Promise<void> {
   if (!(await access.isActiveAccount(actor)))
     throw new InventoryAccessDeniedError(
-      'An active account with current privileges is required',
+      'Cần tài khoản đang hoạt động với quyền hiện tại',
     );
   if (scope.shopId === null) {
     if (actor.role !== 'ADMIN') throw new InventoryAccessDeniedError();

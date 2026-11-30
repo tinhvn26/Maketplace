@@ -55,7 +55,7 @@ export class MediaController {
     @Body() body: UploadMediaRequest,
     @UploadedFile() file?: UploadedImage,
   ) {
-    if (!file) throw new MediaValidationError('An image file is required');
+    if (!file) throw new MediaValidationError('Cần tệp ảnh');
     return this.media.upload(
       body.shopId ?? null,
       this.actor(request),

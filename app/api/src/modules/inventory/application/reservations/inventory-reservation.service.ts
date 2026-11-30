@@ -136,14 +136,14 @@ export class InventoryReservationService implements InventoryReservations {
   }
 
   async get(reservationId: string): Promise<ReservationResult> {
-    const id = inventoryId(reservationId, 'reservation identifier');
+    const id = inventoryId(reservationId, 'mã lượt giữ hàng');
     return this.unitOfWork.read(async (tx) =>
       this.toResult(await this.load(tx, id)),
     );
   }
 
   confirm(reservationId: string): Promise<ReservationResult> {
-    const id = inventoryId(reservationId, 'reservation identifier');
+    const id = inventoryId(reservationId, 'mã lượt giữ hàng');
     return retryOnConflict(() =>
       this.unitOfWork.run(async (tx) => {
         const current = await this.load(tx, id);
@@ -158,7 +158,7 @@ export class InventoryReservationService implements InventoryReservations {
     reservationId: string,
     options: { refuseIfShipped?: boolean } = {},
   ): Promise<ReservationResult> {
-    const id = inventoryId(reservationId, 'reservation identifier');
+    const id = inventoryId(reservationId, 'mã lượt giữ hàng');
     return retryOnConflict(() =>
       this.unitOfWork.run(async (tx) => {
         const current = await this.load(tx, id);
@@ -168,7 +168,7 @@ export class InventoryReservationService implements InventoryReservations {
           current.lines.some((line) => line.shippedAt !== null)
         )
           throw new ReservationStateError(
-            'Part of the reservation has already shipped',
+            'Một phần hàng giữ đã được giao',
           );
         const now = this.clock.now();
         const { reservation, released } = releaseReservation(current, now);
@@ -178,7 +178,7 @@ export class InventoryReservationService implements InventoryReservations {
           released,
           'RELEASE',
           current.id,
-          'Reservation released',
+          'Lượt giữ hàng đã được huỷ',
           now,
         );
         return this.toResult(
@@ -189,8 +189,8 @@ export class InventoryReservationService implements InventoryReservations {
   }
 
   ship(reservationId: string, warehouseId: string): Promise<ReservationResult> {
-    const id = inventoryId(reservationId, 'reservation identifier');
-    const warehouse = inventoryId(warehouseId, 'warehouse identifier');
+    const id = inventoryId(reservationId, 'mã lượt giữ hàng');
+    const warehouse = inventoryId(warehouseId, 'mã kho');
     return retryOnConflict(() =>
       this.unitOfWork.run(async (tx) => {
         const current = await this.load(tx, id);
@@ -230,7 +230,7 @@ export class InventoryReservationService implements InventoryReservations {
 
   async expireDue(limit = 100): Promise<number> {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000)
-      throw new InventoryValidationError('Limit must be from 1 to 1000');
+      throw new InventoryValidationError('Limit phải từ 1 đến 1000');
     const ids = await this.unitOfWork.read((tx) =>
       tx.reservations.findExpiredIds(this.clock.now(), limit),
     );
@@ -249,7 +249,7 @@ export class InventoryReservationService implements InventoryReservations {
               released,
               'EXPIRE',
               current.id,
-              'Reservation expired',
+              'Lượt giữ hàng đã hết hạn',
               now,
             );
             await tx.reservations.save(reservation, current.version);
@@ -267,25 +267,25 @@ export class InventoryReservationService implements InventoryReservations {
 
   private validate(request: ReserveStockRequest) {
     if (typeof request !== 'object' || request === null)
-      throw new InventoryValidationError('A reservation request is required');
+      throw new InventoryValidationError('Cần yêu cầu giữ hàng');
     const idempotencyKey = inventoryId(
       request.idempotencyKey,
-      'idempotency key',
+      'khoá idempotency',
     );
-    const reference = inventoryId(request.reference, 'reference');
+    const reference = inventoryId(request.reference, 'mã tham chiếu');
     if (
       !Array.isArray(request.lines) ||
       request.lines.length < 1 ||
       request.lines.length > MAX_LINES
     )
       throw new InventoryValidationError(
-        `Reservation requires 1 to ${MAX_LINES} unique variants`,
+        `Yêu cầu giữ hàng cần từ 1 đến ${MAX_LINES} biến thể không trùng nhau`,
       );
     const seen = new Set<string>();
     const lines = request.lines.map((line) => {
-      const variantId = inventoryId(line?.variantId, 'variant identifier');
+      const variantId = inventoryId(line?.variantId, 'mã biến thể');
       if (seen.has(variantId))
-        throw new InventoryValidationError('Duplicate variant in reservation');
+        throw new InventoryValidationError('Biến thể bị trùng trong yêu cầu giữ hàng');
       seen.add(variantId);
       return {
         variantId,
@@ -311,7 +311,7 @@ export class InventoryReservationService implements InventoryReservations {
     id: string,
   ): Promise<Reservation> {
     const reservation = await tx.reservations.findById(id);
-    if (!reservation) throw new InventoryNotFoundError('Reservation not found');
+    if (!reservation) throw new InventoryNotFoundError('Không tìm thấy lượt giữ hàng');
     return reservation;
   }
 

@@ -8,7 +8,7 @@ export const CurrentSessionId = createParamDecorator(
       .switchToHttp()
       .getRequest<AuthenticatedRequest>().sessionId;
     if (typeof sessionId !== 'string' || sessionId.trim().length === 0) {
-      throw new UnauthorizedException('An authenticated session is required');
+      throw new UnauthorizedException('Cần phiên đăng nhập đã xác thực');
     }
     return sessionId;
   },

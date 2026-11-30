@@ -44,7 +44,7 @@ export class AdminUsersService {
       (query.status !== undefined &&
         !['ACTIVE', 'LOCKED'].includes(query.status))
     ) {
-      throw new InvalidAccountInputError('Invalid user search or pagination');
+      throw new InvalidAccountInputError('Tìm kiếm hoặc phân trang người dùng không hợp lệ');
     }
     const result = await this.userRepository.list({
       ...query,
@@ -71,7 +71,7 @@ export class AdminUsersService {
     status: UserStatus,
   ): Promise<UserProfileResult> {
     if (status !== 'ACTIVE' && status !== 'LOCKED') {
-      throw new InvalidAccountInputError('Unsupported user status');
+      throw new InvalidAccountInputError('Trạng thái người dùng không được hỗ trợ');
     }
     return toUserProfileResult(
       await this.userRepository.adminUpdate(actorId, userId, { status }),
@@ -84,7 +84,7 @@ export class AdminUsersService {
     role: UserRole,
   ): Promise<UserProfileResult> {
     if (!isUserRole(role)) {
-      throw new InvalidAccountInputError('Unsupported user role');
+      throw new InvalidAccountInputError('Vai trò người dùng không được hỗ trợ');
     }
     return toUserProfileResult(
       await this.userRepository.adminUpdate(actorId, userId, { role }),

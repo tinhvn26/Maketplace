@@ -12,13 +12,13 @@ export function normalizeVariantAttributes(
       Object.getPrototypeOf(value) !== null)
   ) {
     throw new CatalogValidationError(
-      'Variant attributes must be a plain object',
+      'Thuộc tính biến thể phải là đối tượng thường',
     );
   }
   const entries = Object.entries(value);
   if (entries.length > CATALOG_LIMITS.attributes) {
     throw new CatalogValidationError(
-      'Variants may contain at most 10 attributes',
+      'Biến thể có tối đa 10 thuộc tính',
     );
   }
   const keys = new Set<string>();
@@ -30,17 +30,17 @@ export function normalizeVariantAttributes(
       ['__proto__', 'constructor', 'prototype'].includes(key)
     ) {
       throw new CatalogValidationError(
-        'Attribute names must contain 1 to 40 characters and cannot use reserved names',
+        'Tên thuộc tính phải có từ 1 đến 40 ký tự và không được dùng tên dành riêng',
       );
     }
     if (keys.has(key)) {
       throw new CatalogValidationError(
-        'Attribute names must be unique after normalization',
+        'Tên thuộc tính phải không trùng nhau sau khi chuẩn hoá',
       );
     }
     keys.add(key);
     if (typeof rawValue !== 'string') {
-      throw new CatalogValidationError('Attribute values must be strings');
+      throw new CatalogValidationError('Giá trị thuộc tính phải là chuỗi');
     }
     const normalizedValue = rawValue.normalize('NFC').trim();
     if (
@@ -48,7 +48,7 @@ export function normalizeVariantAttributes(
       Array.from(normalizedValue).length > CATALOG_LIMITS.attributeValue
     ) {
       throw new CatalogValidationError(
-        'Attribute values must contain 1 to 80 characters',
+        'Giá trị thuộc tính phải có từ 1 đến 80 ký tự',
       );
     }
     return [key, normalizedValue] as const;

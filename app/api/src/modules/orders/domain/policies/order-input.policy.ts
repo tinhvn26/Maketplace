@@ -20,10 +20,10 @@ function fail(message: string): never {
 }
 
 function text(value: unknown, field: string, min: number, max: number) {
-  if (typeof value !== 'string') return fail(`${field} must be a string`);
+  if (typeof value !== 'string') return fail(`${field} phải là chuỗi ký tự`);
   const trimmed = value.trim();
   if (trimmed.length < min || trimmed.length > max)
-    return fail(`${field} must be ${min}-${max} characters`);
+    return fail(`${field} phải có từ ${min} đến ${max} ký tự`);
   return trimmed;
 }
 
@@ -34,18 +34,18 @@ function int(value: unknown, field: string, min: number, max: number) {
     value < min ||
     value > max
   )
-    return fail(`${field} must be an integer between ${min} and ${max}`);
+    return fail(`${field} phải là số nguyên từ ${min} đến ${max}`);
   return value;
 }
 
 export function checkoutLines(value: unknown): CheckoutLineInput[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100)
-    return fail('lines must contain 1-100 items');
+    return fail('lines phải có từ 1 đến 100 dòng');
   const seen = new Set<string>();
   return value.map((raw: unknown) => {
     const item = (raw ?? {}) as Record<string, unknown>;
     const variantId = text(item.variantId, 'variantId', 1, 100);
-    if (seen.has(variantId)) return fail('variantId must not repeat');
+    if (seen.has(variantId)) return fail('variantId không được trùng nhau');
     seen.add(variantId);
     const line: CheckoutLineInput = {
       variantId,
@@ -66,7 +66,7 @@ export function shippingAddress(value: unknown): ShippingAddress {
   const raw = (value ?? {}) as Record<string, unknown>;
   const phoneNumber = text(raw.phoneNumber, 'phoneNumber', 1, 100);
   if (!/^\+?[0-9]{7,15}$/.test(phoneNumber))
-    return fail('phoneNumber is invalid');
+    return fail('phoneNumber không hợp lệ');
   return {
     recipientName: text(raw.recipientName, 'recipientName', 1, 100),
     phoneNumber,
@@ -86,7 +86,7 @@ export function cancelReason(value: unknown, required: boolean) {
 
 export function idempotencyKey(value: unknown): string {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value))
-    return fail('idempotencyKey must be 8-100 characters of A-Z a-z 0-9 _ -');
+    return fail('idempotencyKey phải có từ 8 đến 100 ký tự gồm A-Z a-z 0-9 _ -');
   return value;
 }
 
@@ -108,6 +108,6 @@ export function orderPaging(page: unknown, limit: unknown) {
 
 export function orderStatus(value: unknown): OrderStatus {
   if (!STATUSES.includes(value as OrderStatus))
-    return fail('status is invalid');
+    return fail('status không hợp lệ');
   return value as OrderStatus;
 }

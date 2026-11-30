@@ -25,7 +25,7 @@ export class InvalidAccountInputError extends Error {
 export class IncorrectPasswordError extends Error {
   readonly code = 'INCORRECT_PASSWORD';
   constructor() {
-    super('Current password is incorrect');
+    super('Mật khẩu hiện tại không đúng');
     this.name = 'IncorrectPasswordError';
   }
 }
@@ -33,7 +33,7 @@ export class IncorrectPasswordError extends Error {
 export class AccountChangedError extends Error {
   readonly code = 'ACCOUNT_CHANGED';
   constructor() {
-    super('Account changed during the request; sign in again and retry');
+    super('Tài khoản đã thay đổi trong lúc xử lý; hãy đăng nhập lại rồi thử lại');
     this.name = 'AccountChangedError';
   }
 }
@@ -41,7 +41,7 @@ export class AccountChangedError extends Error {
 export class UserNotFoundError extends Error {
   readonly code = 'USER_NOT_FOUND';
   constructor() {
-    super('User not found');
+    super('Không tìm thấy người dùng');
     this.name = 'UserNotFoundError';
   }
 }
@@ -49,7 +49,7 @@ export class UserNotFoundError extends Error {
 export class AdminRequiredError extends Error {
   readonly code = 'ADMIN_REQUIRED';
   constructor() {
-    super('An active administrator account is required');
+    super('Cần tài khoản quản trị viên đang hoạt động');
     this.name = 'AdminRequiredError';
   }
 }
@@ -57,7 +57,7 @@ export class AdminRequiredError extends Error {
 export class LastAdminError extends Error {
   readonly code = 'LAST_ACTIVE_ADMIN';
   constructor() {
-    super('The last active administrator cannot be locked, demoted or deleted');
+    super('Không thể khoá, hạ quyền hoặc xoá quản trị viên đang hoạt động cuối cùng');
     this.name = 'LastAdminError';
   }
 }

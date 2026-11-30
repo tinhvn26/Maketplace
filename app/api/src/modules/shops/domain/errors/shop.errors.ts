@@ -1,6 +1,6 @@
 export class ShopValidationError extends Error {
   readonly code = 'INVALID_SHOP_INPUT';
-  constructor(message = 'Invalid shop input') {
+  constructor(message = 'Dữ liệu cửa hàng không hợp lệ') {
     super(message);
     this.name = 'ShopValidationError';
   }
@@ -8,7 +8,7 @@ export class ShopValidationError extends Error {
 
 export class ShopNotFoundError extends Error {
   readonly code = 'SHOP_NOT_FOUND';
-  constructor(message = 'Shop not found') {
+  constructor(message = 'Không tìm thấy cửa hàng') {
     super(message);
     this.name = 'ShopNotFoundError';
   }
@@ -17,7 +17,7 @@ export class ShopNotFoundError extends Error {
 export class ShopAccessDeniedError extends Error {
   readonly code = 'SHOP_ACCESS_DENIED';
   constructor(
-    message = 'An active shop owner or administrator account is required',
+    message = 'Cần tài khoản chủ cửa hàng hoặc quản trị viên đang hoạt động',
   ) {
     super(message);
     this.name = 'ShopAccessDeniedError';
@@ -26,7 +26,7 @@ export class ShopAccessDeniedError extends Error {
 
 export class ShopConflictError extends Error {
   readonly code: string = 'SHOP_CONFLICT';
-  constructor(message = 'Shop conflicts with an existing resource') {
+  constructor(message = 'Cửa hàng xung đột với dữ liệu đã có') {
     super(message);
     this.name = 'ShopConflictError';
   }
@@ -34,7 +34,7 @@ export class ShopConflictError extends Error {
 
 export class ShopVersionConflictError extends ShopConflictError {
   override readonly code = 'SHOP_VERSION_CONFLICT';
-  constructor(message = 'Shop changed; reload it before retrying') {
+  constructor(message = 'Cửa hàng đã thay đổi; hãy tải lại trước khi thử lại') {
     super(message);
     this.name = 'ShopVersionConflictError';
   }
@@ -42,7 +42,7 @@ export class ShopVersionConflictError extends ShopConflictError {
 
 export class ShopUnavailableError extends ShopConflictError {
   override readonly code = 'SHOP_UNAVAILABLE';
-  constructor(message = 'Shop is not active or available for selling') {
+  constructor(message = 'Cửa hàng không hoạt động hoặc không được phép bán') {
     super(message);
     this.name = 'ShopUnavailableError';
   }

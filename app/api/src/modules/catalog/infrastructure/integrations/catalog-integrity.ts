@@ -23,18 +23,18 @@ export async function assertCatalogWrite(
 ): Promise<void> {
   const { actor } = context;
   if (!(await findActiveAccount(tx, actor)))
-    throw new CatalogNotFoundError('Catalog actor is unavailable');
+    throw new CatalogNotFoundError('Tài khoản thực hiện không khả dụng');
   if (context.shopId !== undefined && context.shopId !== shopId)
-    throw new CatalogNotFoundError('Product not found in this shop');
+    throw new CatalogNotFoundError('Không tìm thấy sản phẩm trong cửa hàng này');
   if (actor.role !== 'ADMIN' && !context.shopId)
-    throw new CatalogNotFoundError('A shop scope is required');
+    throw new CatalogNotFoundError('Cần chỉ định cửa hàng');
   if (shopId) {
     const shop = await findShopState(tx, shopId);
     if (
       !shop?.sellable ||
       (actor.role !== 'ADMIN' && shop.ownerId !== actor.userId)
     )
-      throw new CatalogNotFoundError('Shop is unavailable');
+      throw new CatalogNotFoundError('Cửa hàng không khả dụng');
   }
 }
 
@@ -56,7 +56,7 @@ export async function syncCatalogMedia(
   });
   if (!bound)
     throw new CatalogConflictError(
-      'A referenced image is unavailable or belongs to another shop',
+      'Ảnh được tham chiếu không khả dụng hoặc thuộc cửa hàng khác',
     );
 }
 

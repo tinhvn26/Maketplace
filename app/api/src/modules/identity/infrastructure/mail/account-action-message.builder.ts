@@ -14,33 +14,33 @@ export class PlainTextAccountActionMessageBuilder implements AccountActionMessag
   }: AccountActionMessageInput): AccountActionMessage {
     const details = {
       VERIFY_EMAIL: {
-        subject: 'Verify your Marketplate email',
+        subject: 'Xác minh email Marketplate',
         path: 'verify-email',
-        instruction: 'Verify your email address',
+        instruction: 'Xác minh địa chỉ email của bạn',
       },
       RESET_PASSWORD: {
-        subject: 'Reset your Marketplate password',
+        subject: 'Đặt lại mật khẩu Marketplate',
         path: 'reset-password',
-        instruction: 'Reset your password',
+        instruction: 'Đặt lại mật khẩu của bạn',
       },
       CHANGE_EMAIL: {
-        subject: 'Confirm your new Marketplate email',
+        subject: 'Xác nhận email mới cho Marketplate',
         path: 'change-email',
-        instruction: 'Confirm your new email address',
+        instruction: 'Xác nhận địa chỉ email mới của bạn',
       },
     }[purpose];
     const destination =
       purpose === 'RESET_PASSWORD'
-        ? `OTP: ${token}\nEnter this 6-digit code in Marketplate to set a new password.`
+        ? `OTP: ${token}\nNhập mã gồm 6 chữ số này trong Marketplate để đặt mật khẩu mới.`
         : this.publicAppUrl
           ? `${this.publicAppUrl.replace(/\/+$/, '')}/${details.path}?token=${encodeURIComponent(token)}`
-          : `Confirmation token: ${token}`;
+          : `Mã xác nhận: ${token}`;
     const lifetime =
-      expiresInMinutes === 24 * 60 ? '24 hours' : `${expiresInMinutes} minutes`;
+      expiresInMinutes === 24 * 60 ? '24 giờ' : `${expiresInMinutes} phút`;
 
     return {
       subject: details.subject,
-      text: `${details.instruction}:\n${destination}\n\nThis request expires in ${lifetime}. If you did not request this, ignore this email.`,
+      text: `${details.instruction}:\n${destination}\n\nYêu cầu này hết hạn sau ${lifetime}. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.`,
     };
   }
 }

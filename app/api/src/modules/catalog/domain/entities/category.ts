@@ -36,7 +36,7 @@ export function createCategory(input: {
       ? null
       : catalogId(input.parentId);
   if (parentId === id)
-    throw new CatalogConflictError('A category cannot be its own parent');
+    throw new CatalogConflictError('Danh mục không thể là danh mục cha của chính nó');
   return {
     id,
     name: catalogName(input.name, CATALOG_LIMITS.categoryName),
@@ -68,12 +68,12 @@ export function updateCategory(
       changes.attributeDefinitions === undefined)
   ) {
     throw new CatalogValidationError(
-      'Provide at least one category detail to update',
+      'Hãy cung cấp ít nhất một thông tin danh mục cần cập nhật',
     );
   }
   if (!Number.isSafeInteger(category.version) || category.version < 0) {
     throw new CatalogValidationError(
-      'Category version must be a nonnegative integer',
+      'Phiên bản danh mục phải là số nguyên không âm',
     );
   }
   return {

@@ -5,7 +5,7 @@ export class MediaValidationError extends Error {
 export class MediaNotFoundError extends Error {
   readonly code = 'MEDIA_NOT_FOUND';
 
-  constructor(message = 'Media asset not found') {
+  constructor(message = 'Không tìm thấy tệp media') {
     super(message);
   }
 }
@@ -13,7 +13,7 @@ export class MediaNotFoundError extends Error {
 export class MediaForbiddenError extends Error {
   readonly code = 'MEDIA_FORBIDDEN';
 
-  constructor(message = 'Media asset is not available for this shop') {
+  constructor(message = 'Tệp media không khả dụng cho cửa hàng này') {
     super(message);
   }
 }
@@ -21,7 +21,7 @@ export class MediaForbiddenError extends Error {
 export class MediaInUseError extends Error {
   readonly code = 'MEDIA_IN_USE';
 
-  constructor(message = 'Media asset is still in use') {
+  constructor(message = 'Tệp media vẫn đang được sử dụng') {
     super(message);
   }
 }

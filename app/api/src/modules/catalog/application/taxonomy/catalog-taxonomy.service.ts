@@ -25,7 +25,7 @@ export class CatalogTaxonomyService {
 
   async getBrand(id: string) {
     const brand = await this.brands.findBrandById(catalogId(id));
-    if (!brand) throw new CatalogNotFoundError('Brand not found');
+    if (!brand) throw new CatalogNotFoundError('Không tìm thấy thương hiệu');
     return brand;
   }
 

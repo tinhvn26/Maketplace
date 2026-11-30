@@ -420,7 +420,7 @@ describe('Catalog workflow SQLite transaction boundaries', () => {
     const audits = await prisma.catalogAudit.count();
     await expect(
       workflow.review(review.id, review.version, true, undefined, admin),
-    ).rejects.toThrow('not an allowed category option');
+    ).rejects.toThrow('không phải tuỳ chọn hợp lệ của danh mục');
     expect(
       await prisma.catalogReview.findUniqueOrThrow({
         where: { id: review.id },

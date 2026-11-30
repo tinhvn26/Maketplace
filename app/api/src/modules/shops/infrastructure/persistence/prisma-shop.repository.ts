@@ -121,13 +121,13 @@ export class PrismaShopRepository
             continue;
           }
           throw new ShopConflictError(
-            'Shop storage is busy; retry the operation',
+            'Hệ thống cửa hàng đang bận; hãy thử lại',
           );
         }
         if (code === 'P2002')
-          throw new ShopConflictError('Shop slug is already in use');
+          throw new ShopConflictError('Slug cửa hàng đã được sử dụng');
         if (code === 'P2003')
-          throw new ShopAccessDeniedError('An active shop owner is required');
+          throw new ShopAccessDeniedError('Cần chủ cửa hàng đang hoạt động');
         throw error;
       }
     }

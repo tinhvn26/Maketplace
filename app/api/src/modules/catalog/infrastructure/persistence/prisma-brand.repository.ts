@@ -49,7 +49,7 @@ export class PrismaBrandRepository {
         const before = await tx.catalogBrand.findUnique({
           where: { id: brand.id },
         });
-        if (!before) throw new CatalogNotFoundError('Brand not found');
+        if (!before) throw new CatalogNotFoundError('Không tìm thấy thương hiệu');
         await assertCatalogWrite(tx, context, null);
         const result = await tx.catalogBrand.updateMany({
           where: { id: brand.id, version: expectedVersion },
@@ -78,7 +78,7 @@ export class PrismaBrandRepository {
         this.prisma.$transaction(async (tx) => {
           await tx.$executeRaw`UPDATE "CatalogBrand" SET "version" = "version" WHERE "id" = ${id}`;
           const before = await tx.catalogBrand.findUnique({ where: { id } });
-          if (!before) throw new CatalogNotFoundError('Brand not found');
+          if (!before) throw new CatalogNotFoundError('Không tìm thấy thương hiệu');
           await assertCatalogWrite(tx, context, null);
           if (before.version !== expectedVersion)
             throw new CatalogVersionConflictError();
@@ -86,7 +86,7 @@ export class PrismaBrandRepository {
             where: { id, version: expectedVersion, products: { none: {} } },
           });
           if (deleted.count !== 1)
-            throw new CatalogConflictError('Brand is still in use');
+            throw new CatalogConflictError('Thương hiệu vẫn đang được sử dụng');
           await auditCatalog(tx, context, 'BRAND', id, before, null);
         }),
       true,

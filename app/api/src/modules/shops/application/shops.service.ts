@@ -93,7 +93,7 @@ export class ShopsService implements ShopAccess {
     return this.shops.transaction(actor.userId, async (store) => {
       const account = await this.account(store, actor);
       if (account.role !== 'ADMIN')
-        throw new ShopAccessDeniedError('Administrator access is required');
+        throw new ShopAccessDeniedError('Cần quyền quản trị viên');
       const current = await store.findById(key);
       if (!current) throw new ShopNotFoundError();
       if (current.version !== input.version)

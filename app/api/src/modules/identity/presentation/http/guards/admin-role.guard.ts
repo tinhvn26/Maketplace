@@ -8,7 +8,7 @@ export class AdminRoleGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (request.role !== 'ADMIN') {
-      throw new ForbiddenException('Administrator access is required');
+      throw new ForbiddenException('Cần quyền quản trị viên');
     }
     return true;
   }

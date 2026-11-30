@@ -9,7 +9,7 @@ import { AccountActionsExceptionFilter } from '../filters/account-actions-except
 import { IdentityRateLimit } from '../decorators/identity-rate-limit.decorator.js';
 
 const ACCEPTED_MESSAGE =
-  'If the account is eligible, an email will be sent with further instructions';
+  'Nếu tài khoản hợp lệ, một email hướng dẫn sẽ được gửi tới bạn';
 
 @Controller()
 @IdentityRateLimit({

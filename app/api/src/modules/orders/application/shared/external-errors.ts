@@ -38,7 +38,7 @@ export function translateExternal(error: unknown): never {
     throw new OrderStockExpiredError();
   // Lost races (busy after retries, idempotency collisions) are retryable, never a 500.
   if (error instanceof InventoryConflictError)
-    throw new OrderVersionConflictError('Inventory is busy; retry');
+    throw new OrderVersionConflictError('Hệ thống tồn kho đang bận; hãy thử lại');
   if (error instanceof InventoryNotFoundError)
     throw new OrderStockExpiredError();
   throw error;

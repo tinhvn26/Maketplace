@@ -306,11 +306,11 @@ export class PrismaProductRepository {
       where: { id: product.id },
       include: { variants: { orderBy: { id: 'asc' } } },
     });
-    if (!before) throw new CatalogNotFoundError('Product not found');
+    if (!before) throw new CatalogNotFoundError('Không tìm thấy sản phẩm');
     if (before.version !== expectedVersion)
       throw new CatalogVersionConflictError();
     if ((product.shopId ?? null) !== before.shopId)
-      throw new CatalogConflictError('Product shop cannot be changed');
+      throw new CatalogConflictError('Không thể đổi cửa hàng của sản phẩm');
     await assertCatalogWrite(tx, context, before.shopId);
     if (context && context.actor.role !== 'ADMIN' && context.shopId) {
       if (
@@ -319,7 +319,7 @@ export class PrismaProductRepository {
         })
       )
         throw new CatalogConflictError(
-          'Withdraw the pending review before changing this product',
+          'Hãy rút yêu cầu duyệt đang chờ trước khi thay đổi sản phẩm này',
         );
       if (
         before.status === 'PUBLISHED' &&
@@ -328,7 +328,7 @@ export class PrismaProductRepository {
         )
       )
         throw new CatalogConflictError(
-          'Published product edits require moderation',
+          'Chỉnh sửa sản phẩm đang bán cần được duyệt',
         );
     }
     await this.validateCategory(tx, product);
@@ -356,7 +356,7 @@ export class PrismaProductRepository {
       before.variants.some((variant) => !supplied.has(variant.id))
     )
       throw new CatalogConflictError(
-        'Deactivate variants instead of dropping their identifiers',
+        'Hãy tắt biến thể thay vì bỏ mã định danh của chúng',
       );
     const existing = new Map(
       before.variants.map((variant) => [variant.id, variant]),
@@ -370,11 +370,11 @@ export class PrismaProductRepository {
         where: { id: { in: added.map((variant) => variant.id) } },
       }))
     )
-      throw new CatalogConflictError('Variant belongs to another product');
+      throw new CatalogConflictError('Biến thể thuộc sản phẩm khác');
     for (const variant of product.variants) {
       const previous = existing.get(variant.id);
       if (previous && previous.sku !== variant.sku)
-        throw new CatalogConflictError('Variant SKU is immutable');
+        throw new CatalogConflictError('Không thể đổi SKU của biến thể');
       const next = {
         sku: variant.sku,
         name: variant.name,
@@ -448,7 +448,7 @@ export class PrismaProductRepository {
     const category = await tx.catalogCategory.findUnique({
       where: { id: product.categoryId },
     });
-    if (!category) throw new CatalogNotFoundError('Category not found');
+    if (!category) throw new CatalogNotFoundError('Không tìm thấy danh mục');
     validateVariantsForCategory(toCategory(category), product.variants);
   }
   private searchText(product: ProductSnapshot): string {

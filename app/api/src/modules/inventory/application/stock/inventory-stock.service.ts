@@ -70,8 +70,8 @@ export class InventoryStockService {
     actor: ShopActor,
   ): Promise<StockResult> {
     await authorizeScope(this.shops, scope, actor);
-    const warehouseId = inventoryId(input.warehouseId, 'warehouse identifier');
-    const variantId = inventoryId(input.variantId, 'variant identifier');
+    const warehouseId = inventoryId(input.warehouseId, 'mã kho');
+    const variantId = inventoryId(input.variantId, 'mã biến thể');
     const quantity = positiveQuantity(input.quantity);
     const reason = movementReason(input.reason);
     await this.assertVariantInScope(scope, variantId);
@@ -115,8 +115,8 @@ export class InventoryStockService {
     actor: ShopActor,
   ): Promise<StockResult> {
     await authorizeScope(this.shops, scope, actor);
-    const warehouseId = inventoryId(input.warehouseId, 'warehouse identifier');
-    const variantId = inventoryId(input.variantId, 'variant identifier');
+    const warehouseId = inventoryId(input.warehouseId, 'mã kho');
+    const variantId = inventoryId(input.variantId, 'mã biến thể');
     const reason = movementReason(input.reason);
     const expectedVersion = inventoryVersion(input.version);
     return retryOnConflict(() =>
@@ -124,10 +124,10 @@ export class InventoryStockService {
         await recheckScope(tx.access, scope, actor);
         await this.requireWarehouse(tx, scope, warehouseId);
         const current = await tx.stocks.findByKey(warehouseId, variantId);
-        if (!current) throw new InventoryNotFoundError('Stock not found');
+        if (!current) throw new InventoryNotFoundError('Không tìm thấy tồn kho');
         if (current.version !== expectedVersion)
           throw new InventoryStaleVersionError(
-            'Stock changed; reload it before retrying',
+            'Tồn kho đã thay đổi; hãy tải lại trước khi thử lại',
           );
         const now = this.clock.now();
         const next = adjustStock(current, input.quantityDelta, now);
@@ -161,14 +161,14 @@ export class InventoryStockService {
     actor: ShopActor,
   ): Promise<{ from: StockResult; to: StockResult; transferId: string }> {
     await authorizeScope(this.shops, scope, actor);
-    const fromId = inventoryId(input.fromWarehouseId, 'warehouse identifier');
-    const toId = inventoryId(input.toWarehouseId, 'warehouse identifier');
-    const variantId = inventoryId(input.variantId, 'variant identifier');
+    const fromId = inventoryId(input.fromWarehouseId, 'mã kho');
+    const toId = inventoryId(input.toWarehouseId, 'mã kho');
+    const variantId = inventoryId(input.variantId, 'mã biến thể');
     const quantity = positiveQuantity(input.quantity);
     const reason = movementReason(input.reason);
     if (fromId === toId)
       throw new InventoryValidationError(
-        'Source and destination warehouses must differ',
+        'Kho nguồn và kho đích phải khác nhau',
       );
     await this.assertVariantInScope(scope, variantId);
     return retryOnConflict(() =>
@@ -177,7 +177,7 @@ export class InventoryStockService {
         await this.requireWarehouse(tx, scope, fromId);
         await this.requireWarehouse(tx, scope, toId);
         const source = await tx.stocks.findByKey(fromId, variantId);
-        if (!source) throw new InventoryNotFoundError('Stock not found');
+        if (!source) throw new InventoryNotFoundError('Không tìm thấy tồn kho');
         const now = this.clock.now();
         const target =
           (await tx.stocks.findByKey(toId, variantId)) ??
@@ -273,7 +273,7 @@ export class InventoryStockService {
   ): Promise<void> {
     const warehouse = await tx.warehouses.findById(id);
     if (!warehouse || warehouse.shopId !== scope.shopId)
-      throw new InventoryNotFoundError('Warehouse not found');
+      throw new InventoryNotFoundError('Không tìm thấy kho');
   }
 
   /** Stock may only be kept for variants that belong to the warehouse's own shop. */
@@ -283,7 +283,7 @@ export class InventoryStockService {
   ): Promise<void> {
     const [owner] = await this.variants.findVariantShops([variantId]);
     if (!owner || owner.shopId !== scope.shopId)
-      throw new InventoryNotFoundError('Variant not found for this shop');
+      throw new InventoryNotFoundError('Không tìm thấy biến thể trong cửa hàng này');
   }
 
   private async insertEmpty(

@@ -147,7 +147,7 @@ export class Product {
         changes.images === undefined)
     ) {
       throw new CatalogValidationError(
-        'Provide at least one product detail to update',
+        'Hãy cung cấp ít nhất một thông tin sản phẩm cần cập nhật',
       );
     }
     this.commit(
@@ -210,7 +210,7 @@ export class Product {
   updateVariant(variantId: string, changes: VariantDetails, now: Date): void {
     this.assertMutable();
     if (!this.snapshot.variants.some((variant) => variant.id === variantId)) {
-      throw new CatalogNotFoundError('Product variant not found');
+      throw new CatalogNotFoundError('Không tìm thấy biến thể sản phẩm');
     }
     if (
       typeof changes !== 'object' ||
@@ -222,7 +222,7 @@ export class Product {
         changes.images === undefined)
     ) {
       throw new CatalogValidationError(
-        'Provide at least one variant detail to update',
+        'Hãy cung cấp ít nhất một thông tin biến thể cần cập nhật',
       );
     }
     this.commit(
@@ -257,7 +257,7 @@ export class Product {
 
   publish(now: Date): void {
     if (this.snapshot.status !== 'DRAFT') {
-      throw new CatalogStateError('Only draft products can be published');
+      throw new CatalogStateError('Chỉ sản phẩm nháp mới được đăng bán');
     }
     this.commit({ status: 'PUBLISHED', publishedAt: now }, now);
   }
@@ -269,7 +269,7 @@ export class Product {
 
   unpublish(now: Date): void {
     if (this.snapshot.status !== 'PUBLISHED') {
-      throw new CatalogStateError('Only published products can be unpublished');
+      throw new CatalogStateError('Chỉ sản phẩm đang bán mới được gỡ bán');
     }
     this.commit({ status: 'DRAFT', publishedAt: null }, now);
   }
@@ -277,7 +277,7 @@ export class Product {
   restoreToDraft(now: Date): void {
     if (this.snapshot.status !== 'ARCHIVED') {
       throw new CatalogStateError(
-        'Only archived products can be restored to draft',
+        'Chỉ sản phẩm đã lưu trữ mới được khôi phục về bản nháp',
       );
     }
     this.commit({ status: 'DRAFT', publishedAt: null }, now);
@@ -285,7 +285,7 @@ export class Product {
 
   private assertMutable(): void {
     if (this.snapshot.status === 'ARCHIVED') {
-      throw new CatalogStateError('Archived products cannot be changed');
+      throw new CatalogStateError('Không thể sửa sản phẩm đã lưu trữ');
     }
   }
 
@@ -300,14 +300,14 @@ export class Product {
 
   private static validate(snapshot: ProductSnapshot): ProductSnapshot {
     if (typeof snapshot !== 'object' || snapshot === null) {
-      throw new CatalogValidationError('A product snapshot is required');
+      throw new CatalogValidationError('Cần dữ liệu sản phẩm');
     }
     if (!['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(snapshot.status)) {
-      throw new CatalogValidationError('Unsupported product status');
+      throw new CatalogValidationError('Trạng thái sản phẩm không được hỗ trợ');
     }
     if (!Number.isSafeInteger(snapshot.version) || snapshot.version < 0) {
       throw new CatalogValidationError(
-        'Product version must be a nonnegative integer',
+        'Phiên bản sản phẩm phải là số nguyên không âm',
       );
     }
     if (
@@ -315,7 +315,7 @@ export class Product {
       snapshot.variants.length > CATALOG_LIMITS.variants
     ) {
       throw new CatalogValidationError(
-        'Products may contain at most 50 variants',
+        'Sản phẩm có tối đa 50 biến thể',
       );
     }
     const ids = new Set<string>();
@@ -323,23 +323,23 @@ export class Product {
     const combinations = new Set<string>();
     const variants = snapshot.variants.map((variant) => {
       if (typeof variant !== 'object' || variant === null) {
-        throw new CatalogValidationError('A variant must be an object');
+        throw new CatalogValidationError('Biến thể phải là đối tượng');
       }
       const id = catalogId(variant.id);
       const sku = catalogSku(variant.sku);
       if (ids.has(id) || skus.has(sku)) {
         throw new CatalogConflictError(
-          'Variant identifiers and SKUs must be unique',
+          'Mã biến thể và SKU phải không trùng nhau',
         );
       }
       ids.add(id);
       skus.add(sku);
       if (variant.currency !== 'VND') {
-        throw new CatalogValidationError('Only VND prices are supported');
+        throw new CatalogValidationError('Chỉ hỗ trợ giá bằng VND');
       }
       if (typeof variant.isActive !== 'boolean') {
         throw new CatalogValidationError(
-          'Variant active flag must be a boolean',
+          'Cờ bật/tắt của biến thể phải là boolean',
         );
       }
       const attributes = normalizeVariantAttributes(
@@ -349,7 +349,7 @@ export class Product {
       if (combination !== null) {
         if (combinations.has(combination)) {
           throw new CatalogConflictError(
-            'Variant attribute combinations must be unique within a product',
+            'Tổ hợp thuộc tính biến thể phải không trùng nhau trong một sản phẩm',
           );
         }
         combinations.add(combination);
@@ -374,18 +374,18 @@ export class Product {
         active.some((variant) => variant.priceAmount <= 0)
       ) {
         throw new CatalogStateError(
-          'Published products require at least one active variant and positive prices for every active variant',
+          'Sản phẩm đang bán cần ít nhất một biến thể đang bật, và mọi biến thể đang bật phải có giá lớn hơn 0',
         );
       }
       if (snapshot.publishedAt === null) {
         throw new CatalogStateError(
-          'Published products require a publication timestamp',
+          'Sản phẩm đang bán phải có thời điểm đăng',
         );
       }
     }
     if (snapshot.status === 'DRAFT' && snapshot.publishedAt !== null) {
       throw new CatalogStateError(
-        'Draft products cannot have a publication timestamp',
+        'Sản phẩm nháp không được có thời điểm đăng',
       );
     }
     return {

@@ -34,13 +34,13 @@ export class AccessTokenGuard implements CanActivate {
         : null;
 
     if (!match) {
-      throw new UnauthorizedException('A Bearer access token is required');
+      throw new UnauthorizedException('Cần access token dạng Bearer');
     }
 
     const subject = await this.tokenIssuer.verifyAccessToken(match[1]);
 
     if (!subject) {
-      throw new UnauthorizedException('Access token is invalid or expired');
+      throw new UnauthorizedException('Access token không hợp lệ hoặc đã hết hạn');
     }
 
     const active = await this.sessionRepository.findActive(
@@ -49,7 +49,7 @@ export class AccessTokenGuard implements CanActivate {
       new Date(),
     );
     if (!active || !isUserRole(active.role)) {
-      throw new UnauthorizedException('Session is invalid or expired');
+      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
     }
 
     request.userId = subject.userId;

@@ -87,16 +87,16 @@ export class AuthService {
     const emailNormalized =
       typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     if (!isValidEmail(emailNormalized)) {
-      throw new InvalidRegistrationInputError('Email must be a valid email');
+      throw new InvalidRegistrationInputError('Email phải là địa chỉ email hợp lệ');
     }
     if (!isValidPassword(input.password)) {
       throw new InvalidRegistrationInputError(
-        'Password must contain 8 to 128 characters',
+        'Mật khẩu phải có từ 8 đến 128 ký tự',
       );
     }
     if (input.avatarUrl !== undefined && !isValidAvatarUrl(input.avatarUrl)) {
       throw new InvalidRegistrationInputError(
-        'Avatar URL must be an HTTP or HTTPS URL',
+        'URL ảnh đại diện phải là URL HTTP hoặc HTTPS',
       );
     }
     if (
@@ -104,7 +104,7 @@ export class AuthService {
       !isValidPhoneNumber(input.phoneNumber)
     ) {
       throw new InvalidRegistrationInputError(
-        'Phone number must contain 7 to 15 digits with an optional leading +',
+        'Số điện thoại phải có từ 7 đến 15 chữ số, có thể bắt đầu bằng +',
       );
     }
 

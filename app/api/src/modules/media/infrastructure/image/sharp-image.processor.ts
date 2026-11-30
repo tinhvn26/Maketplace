@@ -14,7 +14,7 @@ export class SharpImageProcessor implements MediaImageProcessor {
   async process(bytes: Uint8Array): Promise<ProcessedMediaImage> {
     if (bytes.byteLength === 0 || bytes.byteLength > MEDIA_MAX_BYTES)
       throw new MediaValidationError(
-        'Images must contain between 1 byte and 5 MB',
+        'Ảnh phải có dung lượng từ 1 byte đến 5 MB',
       );
     try {
       const input = Buffer.from(bytes);
@@ -32,7 +32,7 @@ export class SharpImageProcessor implements MediaImageProcessor {
         (metadata.pages ?? 1) !== 1
       ) {
         throw new MediaValidationError(
-          'Upload a single PNG, JPEG or WebP image within the dimension limits',
+          'Hãy tải lên một ảnh PNG, JPEG hoặc WebP trong giới hạn kích thước',
         );
       }
       const format = metadata.format as 'png' | 'jpeg' | 'webp';
@@ -42,7 +42,7 @@ export class SharpImageProcessor implements MediaImageProcessor {
         .toFormat(format)
         .toBuffer({ resolveWithObject: true });
       if (original.data.byteLength > MEDIA_MAX_BYTES)
-        throw new MediaValidationError('The processed image exceeds 5 MB');
+        throw new MediaValidationError('Ảnh sau khi xử lý vượt quá 5 MB');
       const thumbnail = await sharp(original.data, options)
         .resize({
           width: 320,
@@ -62,7 +62,7 @@ export class SharpImageProcessor implements MediaImageProcessor {
       };
     } catch (error) {
       if (error instanceof MediaValidationError) throw error;
-      throw new MediaValidationError('The image could not be decoded safely');
+      throw new MediaValidationError('Không thể đọc ảnh một cách an toàn');
     }
   }
 }

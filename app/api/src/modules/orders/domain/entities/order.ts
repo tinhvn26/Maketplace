@@ -61,7 +61,7 @@ export function placeOrder(input: {
 }): Order {
   const { now, ...rest } = input;
   if (rest.lines.length === 0)
-    throw new OrderValidationError('An order requires at least one line');
+    throw new OrderValidationError('Đơn hàng phải có ít nhất một dòng');
   return {
     ...rest,
     status: 'PLACED',
@@ -91,7 +91,7 @@ function advance(
 ): Order {
   if (order.status === to) return order;
   if (order.status !== from)
-    throw new OrderStateError(`Only a ${from} order can become ${to}`);
+    throw new OrderStateError(`Chỉ đơn hàng ở trạng thái ${from} mới chuyển được sang ${to}`);
   return {
     ...order,
     status: to,
@@ -119,7 +119,7 @@ export function cancelOrder(
     (order.status === 'CONFIRMED' && by !== 'BUYER');
   if (!allowed)
     throw new OrderStateError(
-      `A ${order.status} order cannot be cancelled by ${by}`,
+      `Đơn hàng ở trạng thái ${order.status} không thể bị huỷ bởi ${by}`,
     );
   return {
     ...order,

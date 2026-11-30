@@ -68,13 +68,13 @@ export class CatalogQueryService {
 
   async getProduct(slug: string): Promise<PublicProductResult> {
     if (typeof slug !== 'string' || !slug.trim() || slug.length > 180) {
-      throw new CatalogValidationError('Invalid product slug');
+      throw new CatalogValidationError('Slug sản phẩm không hợp lệ');
     }
     const product = await this.catalog.findPublishedProductBySlug(
       slug.trim().toLowerCase(),
     );
     if (!product || product.status !== 'PUBLISHED') {
-      throw new CatalogNotFoundError('Product not found');
+      throw new CatalogNotFoundError('Không tìm thấy sản phẩm');
     }
     return toPublicProduct(product);
   }

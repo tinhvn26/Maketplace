@@ -29,7 +29,7 @@ describe('Identity recovery HTTP API', () => {
       where: { subject, to },
       orderBy: { createdAt: 'desc' },
     });
-    const token = /Confirmation token: ([A-Za-z0-9_-]{43})/.exec(
+    const token = /Mã xác nhận: ([A-Za-z0-9_-]{43})/.exec(
       mail.text,
     )?.[1];
     expect(token).toHaveLength(43);
@@ -38,7 +38,7 @@ describe('Identity recovery HTTP API', () => {
 
   async function mailedOtp(to = email) {
     const mail = await context.prisma.identityMail.findFirstOrThrow({
-      where: { subject: 'Reset your Marketplate password', to },
+      where: { subject: 'Đặt lại mật khẩu Marketplate', to },
       orderBy: { createdAt: 'desc' },
     });
     const otp = /^OTP: (\d{6})$/m.exec(mail.text)?.[1];
@@ -65,7 +65,7 @@ describe('Identity recovery HTTP API', () => {
       .post('/auth/verification/request')
       .send({ email })
       .expect(202);
-    return mailedToken('Verify your Marketplate email');
+    return mailedToken('Xác minh email Marketplate');
   }
 
   async function expectSessionRevoked(tokens: {
@@ -168,7 +168,7 @@ describe('Identity recovery HTTP API', () => {
     ).toBe(1);
     expect(
       await context.prisma.identityMail.count({
-        where: { subject: 'Reset your Marketplate password' },
+        where: { subject: 'Đặt lại mật khẩu Marketplate' },
       }),
     ).toBe(1);
   });
@@ -518,7 +518,7 @@ describe('Identity recovery HTTP API', () => {
       .get(AccountActionsService)
       .requestEmailChange(user.id, ' NEXT@EXAMPLE.COM ', TEST_PASSWORD);
     const token = await mailedToken(
-      'Confirm your new Marketplate email',
+      'Xác nhận email mới cho Marketplate',
       'next@example.com',
     );
     const pendingProfile = await context
@@ -533,7 +533,7 @@ describe('Identity recovery HTTP API', () => {
     ).toBe(email);
     expect(
       await context.prisma.identityMail.count({
-        where: { to: email, subject: 'Confirm your new Marketplate email' },
+        where: { to: email, subject: 'Xác nhận email mới cho Marketplate' },
       }),
     ).toBe(0);
     await context
@@ -584,7 +584,7 @@ describe('Identity recovery HTTP API', () => {
       .get(AccountActionsService)
       .requestEmailChange(user.id, 'later-taken@example.com', TEST_PASSWORD);
     const token = await mailedToken(
-      'Confirm your new Marketplate email',
+      'Xác nhận email mới cho Marketplate',
       'later-taken@example.com',
     );
     await context.register('later-taken@example.com');

@@ -66,7 +66,7 @@ export class UsersService {
     if (input.avatarUrl !== undefined) {
       if (!isValidAvatarUrl(input.avatarUrl)) {
         throw new InvalidAccountInputError(
-          'Avatar URL must be an HTTP or HTTPS URL',
+          'URL ảnh đại diện phải là URL HTTP hoặc HTTPS',
         );
       }
       changes.avatarUrl = input.avatarUrl;
@@ -74,7 +74,7 @@ export class UsersService {
     if (input.phoneNumber !== undefined) {
       if (!isValidPhoneNumber(input.phoneNumber)) {
         throw new InvalidAccountInputError(
-          'Phone number must contain 7 to 15 digits with an optional leading +',
+          'Số điện thoại phải có từ 7 đến 15 chữ số, có thể bắt đầu bằng +',
         );
       }
       changes.phoneNumber = input.phoneNumber?.trim() ?? null;
@@ -95,7 +95,7 @@ export class UsersService {
   ): Promise<void> {
     if (!isValidPassword(input.newPassword)) {
       throw new InvalidAccountInputError(
-        'New password must contain 8 to 128 characters',
+        'Mật khẩu mới phải có từ 8 đến 128 ký tự',
       );
     }
     const user = await this.verifyCurrentPassword(
@@ -104,7 +104,7 @@ export class UsersService {
     );
     if (input.currentPassword === input.newPassword) {
       throw new InvalidAccountInputError(
-        'New password must differ from the current password',
+        'Mật khẩu mới phải khác mật khẩu hiện tại',
       );
     }
     const passwordHash = await this.passwordHasher.hash(input.newPassword);
@@ -128,11 +128,11 @@ export class UsersService {
         ? input.newEmail.trim().toLowerCase()
         : '';
     if (!isValidEmail(emailNormalized)) {
-      throw new InvalidAccountInputError('New email must be a valid email');
+      throw new InvalidAccountInputError('Email mới phải là địa chỉ email hợp lệ');
     }
     if (emailNormalized === user.emailNormalized) {
       throw new InvalidAccountInputError(
-        'New email must differ from the current email',
+        'Email mới phải khác email hiện tại',
       );
     }
     if (await this.userRepository.findByEmail(emailNormalized)) {

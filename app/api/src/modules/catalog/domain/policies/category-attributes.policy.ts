@@ -12,12 +12,12 @@ export function normalizeCategoryAttributeDefinitions(
 ): CategoryAttributeDefinition[] {
   if (!Array.isArray(value) || value.length > 10)
     throw new CatalogValidationError(
-      'Categories support at most 10 option definitions',
+      'Danh mục có tối đa 10 tuỳ chọn',
     );
   const keys = new Set<string>();
   return value.map((item: unknown) => {
     if (typeof item !== 'object' || item === null || Array.isArray(item))
-      throw new CatalogValidationError('Invalid category option definition');
+      throw new CatalogValidationError('Tuỳ chọn danh mục không hợp lệ');
     const definition = item as Record<string, unknown>;
     if (
       typeof definition.key !== 'string' ||
@@ -27,13 +27,13 @@ export function normalizeCategoryAttributeDefinitions(
       definition.values.length > 50
     )
       throw new CatalogValidationError(
-        'Category options require a key, 1 to 50 enum values and a boolean required flag',
+        'Tuỳ chọn danh mục cần có khoá, từ 1 đến 50 giá trị và cờ bắt buộc kiểu boolean',
       );
     const key = Object.keys(
       normalizeVariantAttributes({ [definition.key]: 'option' }),
     )[0];
     if (keys.has(key))
-      throw new CatalogValidationError('Category option keys must be unique');
+      throw new CatalogValidationError('Khoá tuỳ chọn danh mục phải không trùng nhau');
     keys.add(key);
     const seen = new Set<string>();
     const values = definition.values.map((entry: unknown) => {
@@ -41,7 +41,7 @@ export function normalizeCategoryAttributeDefinitions(
       const identity = normalized.toLowerCase().normalize('NFC');
       if (seen.has(identity))
         throw new CatalogValidationError(
-          'Category option enum values must be unique',
+          'Các giá trị của tuỳ chọn danh mục phải không trùng nhau',
         );
       seen.add(identity);
       return normalized;
@@ -66,14 +66,14 @@ export function validateVariantsForCategory(
     for (const key of Object.keys(attributes))
       if (!known.has(key))
         throw new CatalogValidationError(
-          `Attribute ${key} is not defined by this category`,
+          `Danh mục này không định nghĩa thuộc tính ${key}`,
         );
     for (const definition of definitions) {
       const value = attributes[definition.key];
       if (value === undefined) {
         if (definition.required)
           throw new CatalogValidationError(
-            `Attribute ${definition.key} is required by this category`,
+            `Danh mục này bắt buộc thuộc tính ${definition.key}`,
           );
       } else if (
         !definition.values.some(
@@ -83,7 +83,7 @@ export function validateVariantsForCategory(
         )
       ) {
         throw new CatalogValidationError(
-          `Attribute ${definition.key} is not an allowed category option`,
+          `Thuộc tính ${definition.key} không phải tuỳ chọn hợp lệ của danh mục`,
         );
       }
     }

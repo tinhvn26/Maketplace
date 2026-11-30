@@ -71,17 +71,17 @@ export class InventoryWarehouseService {
   ): Promise<Warehouse> {
     await authorizeScope(this.shops, scope, actor);
     const expectedVersion = inventoryVersion(input.version);
-    const warehouseId = inventoryId(id, 'warehouse identifier');
+    const warehouseId = inventoryId(id, 'mã kho');
     return retryOnConflict(() =>
       this.unitOfWork.run(async (tx) => {
         await recheckScope(tx.access, scope, actor);
         const current = await tx.warehouses.findById(warehouseId);
         // A warehouse of another shop is reported as missing, not forbidden.
         if (!current || current.shopId !== scope.shopId)
-          throw new InventoryNotFoundError('Warehouse not found');
+          throw new InventoryNotFoundError('Không tìm thấy kho');
         if (current.version !== expectedVersion)
           throw new InventoryStaleVersionError(
-            'Warehouse changed; reload it before retrying',
+            'Kho đã thay đổi; hãy tải lại trước khi thử lại',
           );
         const candidate = updateWarehouse(
           current,

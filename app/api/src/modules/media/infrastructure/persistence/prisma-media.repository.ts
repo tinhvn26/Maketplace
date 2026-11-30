@@ -73,12 +73,12 @@ export class PrismaMediaRepository implements MediaRepository {
   ): Promise<void> {
     if (!(await findActiveAccount(tx, actor)))
       throw new MediaForbiddenError(
-        'An active account with current privileges is required',
+        'Cần tài khoản đang hoạt động với quyền hiện tại',
       );
     if (shopId === null) {
       if (actor.role !== 'ADMIN')
         throw new MediaForbiddenError(
-          'Platform media requires administrator access',
+          'Media của nền tảng cần quyền quản trị viên',
         );
       return;
     }

@@ -31,9 +31,9 @@ export function createStock(input: {
   now: Date;
 }): Stock {
   return {
-    id: inventoryId(input.id, 'stock identifier'),
-    warehouseId: inventoryId(input.warehouseId, 'warehouse identifier'),
-    variantId: inventoryId(input.variantId, 'variant identifier'),
+    id: inventoryId(input.id, 'mã tồn kho'),
+    warehouseId: inventoryId(input.warehouseId, 'mã kho'),
+    variantId: inventoryId(input.variantId, 'mã biến thể'),
     onHand: 0,
     reserved: 0,
     version: 0,
@@ -49,7 +49,7 @@ function next(
 ): Stock {
   if (onHand > MAX_STOCK_QUANTITY)
     throw new InventoryValidationError(
-      `Stock on hand cannot exceed ${MAX_STOCK_QUANTITY}`,
+      `Tồn kho thực tế không được vượt quá ${MAX_STOCK_QUANTITY}`,
     );
   if (reserved < 0 || onHand < reserved)
     throw new InsufficientStockError(
@@ -74,7 +74,7 @@ export function adjustStock(stock: Stock, delta: number, now: Date) {
     Math.abs(delta) > MAX_STOCK_QUANTITY
   )
     throw new InventoryValidationError(
-      'Adjustment must be a nonzero integer quantity',
+      'Số lượng điều chỉnh phải là số nguyên khác 0',
     );
   return next(stock, stock.onHand + delta, stock.reserved, now);
 }

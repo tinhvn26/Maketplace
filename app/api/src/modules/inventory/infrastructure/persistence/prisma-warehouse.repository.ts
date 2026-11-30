@@ -22,7 +22,7 @@ export class PrismaWarehouseRepository implements WarehouseRepository {
     } catch (error) {
       translateStorageError(
         error,
-        () => new InventoryConflictError('Warehouse code is already in use'),
+        () => new InventoryConflictError('Mã kho đã được sử dụng'),
       );
     }
   }

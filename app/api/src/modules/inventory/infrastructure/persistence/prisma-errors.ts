@@ -28,12 +28,12 @@ export function translateStorageError(
   onUnique: () => Error = () => new InventoryVersionConflictError(),
 ): never {
   if (isSqliteBusy(error))
-    throw new InventoryVersionConflictError('Inventory storage is busy');
+    throw new InventoryVersionConflictError('Hệ thống tồn kho đang bận');
   const code = prismaErrorCode(error);
   if (code === 'P2002') throw onUnique();
   if (code === 'P2003')
     throw new InventoryNotFoundError(
-      'A referenced shop, warehouse or variant no longer exists',
+      'Cửa hàng, kho hoặc biến thể được tham chiếu không còn tồn tại',
     );
   throw error;
 }

@@ -63,7 +63,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       const current = await this.active(tx, product.id);
       if (current?.status === 'PENDING')
         throw new CatalogConflictError(
-          'Withdraw the pending review before editing',
+          'Hãy rút yêu cầu duyệt đang chờ trước khi sửa',
         );
       this.assertRevision(current, revisionVersion);
       const id = current?.id ?? randomUUID();
@@ -107,11 +107,11 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       await this.claimProduct(tx, productId, version, context);
       const current = await this.active(tx, productId);
       if (current?.status === 'PENDING')
-        throw new CatalogConflictError('Product is already awaiting review');
+        throw new CatalogConflictError('Sản phẩm đang chờ duyệt');
       this.assertRevision(current, revisionVersion);
       const live = await this.snapshot(tx, productId);
       if (live.status === 'ARCHIVED')
-        throw new CatalogConflictError('Archived products cannot be submitted');
+        throw new CatalogConflictError('Không thể gửi duyệt sản phẩm đã lưu trữ');
       const candidate = Product.restore(
         current ? this.decode(current.snapshot) : live,
       );
@@ -159,9 +159,9 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       await this.claimProduct(tx, productId, version, context);
       const current = await this.active(tx, productId);
       this.assertRevision(current, revisionVersion);
-      if (!current) throw new CatalogNotFoundError('Review not found');
+      if (!current) throw new CatalogNotFoundError('Không tìm thấy yêu cầu duyệt');
       if (current.status !== 'PENDING')
-        throw new CatalogConflictError('Only pending reviews can be withdrawn');
+        throw new CatalogConflictError('Chỉ có thể rút yêu cầu duyệt đang chờ');
       const live = await this.snapshot(tx, productId);
       const proposal = Product.restore(this.decode(current.snapshot));
       if (
@@ -200,13 +200,13 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
     context: CatalogMutationContext,
   ) {
     if (context.actor.role !== 'ADMIN')
-      throw new CatalogNotFoundError('Review not found');
+      throw new CatalogNotFoundError('Không tìm thấy yêu cầu duyệt');
     if (
       !Number.isInteger(version) ||
       version < 0 ||
       (note !== undefined && (typeof note !== 'string' || note.length > 1000))
     )
-      throw new CatalogValidationError('Invalid review version or note');
+      throw new CatalogValidationError('Phiên bản hoặc ghi chú duyệt không hợp lệ');
     return this.catalog.runInTransaction(async (tx) => {
       // Claim the decision before reading its payload; concurrent decisions have one winner.
       const claimed = await tx.catalogReview.updateMany({
@@ -221,7 +221,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       });
       if (claimed.count !== 1)
         throw new CatalogVersionConflictError(
-          'Review changed or has already been decided',
+          'Yêu cầu duyệt đã thay đổi hoặc đã được xử lý',
         );
       const saved = await tx.catalogReview.findUniqueOrThrow({ where: { id } });
       const product = this.decode(saved.snapshot);
@@ -257,7 +257,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       limit < 1 ||
       limit > 100
     )
-      throw new CatalogValidationError('Invalid review query');
+      throw new CatalogValidationError('Truy vấn duyệt không hợp lệ');
     return (
       await this.prisma.catalogReview.findMany({
         where: { status },
@@ -268,7 +268,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
   }
   async audit(entityId: string, limit: number) {
     if (!entityId || !Number.isInteger(limit) || limit < 1 || limit > 100)
-      throw new CatalogValidationError('Invalid audit query');
+      throw new CatalogValidationError('Truy vấn nhật ký không hợp lệ');
     return this.prisma.catalogAudit.findMany({
       where: { entityId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -289,7 +289,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       !context.shopId
     )
       throw new CatalogValidationError(
-        'A shop scope and valid version are required',
+        'Cần chỉ định cửa hàng và phiên bản hợp lệ',
       );
     const claimed =
       await tx.$executeRaw`UPDATE "CatalogProduct" SET "version" = "version" WHERE "id" = ${id} AND "version" = ${version} AND "shopId" = ${context.shopId}`;
@@ -303,7 +303,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
     const category = await tx.catalogCategory.findUnique({
       where: { id: product.categoryId },
     });
-    if (!category) throw new CatalogNotFoundError('Category not found');
+    if (!category) throw new CatalogNotFoundError('Không tìm thấy danh mục');
     validateVariantsForCategory(
       {
         attributeDefinitions: normalizeCategoryAttributeDefinitions(
@@ -316,7 +316,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       product.brandId &&
       !(await tx.catalogBrand.findUnique({ where: { id: product.brandId } }))
     )
-      throw new CatalogNotFoundError('Brand not found');
+      throw new CatalogNotFoundError('Không tìm thấy thương hiệu');
   }
   private active(tx: Prisma.TransactionClient, productId: string) {
     return tx.catalogReview.findFirst({
@@ -329,7 +329,7 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
   ) {
     if (current ? current.version !== version : version !== undefined)
       throw new CatalogVersionConflictError(
-        'Revision changed; reload it before editing',
+        'Bản chỉnh sửa đã thay đổi; hãy tải lại trước khi sửa',
       );
   }
   private async snapshot(

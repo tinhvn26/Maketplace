@@ -35,6 +35,6 @@ export class CatalogReviewService {
 
   private admin(actor: CatalogActor) {
     if (actor.role !== 'ADMIN')
-      throw new CatalogNotFoundError('Review not found');
+      throw new CatalogNotFoundError('Không tìm thấy yêu cầu duyệt');
   }
 }

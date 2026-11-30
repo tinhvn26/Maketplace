@@ -62,7 +62,7 @@ export class CatalogAdminService {
 
   async getCategory(id: string): Promise<Category> {
     const category = await this.catalog.findCategoryById(catalogId(id));
-    if (!category) throw new CatalogNotFoundError('Category not found');
+    if (!category) throw new CatalogNotFoundError('Không tìm thấy danh mục');
     return { ...category, createdAt: new Date(category.createdAt) };
   }
 
@@ -115,7 +115,7 @@ export class CatalogAdminService {
 
   async getProduct(id: string): Promise<ProductSnapshot> {
     const product = await this.catalog.findProductById(catalogId(id));
-    if (!product) throw new CatalogNotFoundError('Product not found');
+    if (!product) throw new CatalogNotFoundError('Không tìm thấy sản phẩm');
     return Product.restore(product).toSnapshot();
   }
 
@@ -284,7 +284,7 @@ export class CatalogAdminService {
     const category = await this.getCategory(id);
     if (category.version !== expectedVersion) {
       throw new CatalogVersionConflictError(
-        'Category changed; reload and retry',
+        'Danh mục đã thay đổi; hãy tải lại rồi thử lại',
       );
     }
     return category;
@@ -292,7 +292,7 @@ export class CatalogAdminService {
 
   private async requireCategory(id: string): Promise<void> {
     if (!(await this.catalog.findCategoryById(id))) {
-      throw new CatalogNotFoundError('Category not found');
+      throw new CatalogNotFoundError('Không tìm thấy danh mục');
     }
   }
 
@@ -306,7 +306,7 @@ export class CatalogAdminService {
     const current = await this.getProduct(id);
     if (current.version !== expectedVersion) {
       throw new CatalogVersionConflictError(
-        'Product changed; reload and retry',
+        'Sản phẩm đã thay đổi; hãy tải lại rồi thử lại',
       );
     }
     const product = Product.restore(current);

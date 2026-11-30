@@ -40,12 +40,12 @@ export class MediaService implements MediaAssets {
       bytes.byteLength > MEDIA_MAX_BYTES
     ) {
       throw new MediaValidationError(
-        'Images must contain between 1 byte and 5 MB',
+        'Ảnh phải có dung lượng từ 1 byte đến 5 MB',
       );
     }
     const image = await this.images.process(bytes);
     if (image.original.byteLength > MEDIA_MAX_BYTES) {
-      throw new MediaValidationError('The processed image exceeds 5 MB');
+      throw new MediaValidationError('Ảnh sau khi xử lý vượt quá 5 MB');
     }
     const id = this.runtime.nextId();
     const storageKey = `${id}.${image.extension}`;
@@ -93,7 +93,7 @@ export class MediaService implements MediaAssets {
       assetIds.some((id) => typeof id !== 'string' || !uuid.test(id))
     ) {
       throw new MediaValidationError(
-        'Media references must be valid asset UUIDs',
+        'Tham chiếu media phải là UUID tệp hợp lệ',
       );
     }
     const ids = [...new Set(assetIds)];
@@ -139,17 +139,17 @@ export class MediaService implements MediaAssets {
       !actor.userId ||
       !isUserRole(actor.role)
     ) {
-      throw new MediaForbiddenError('An authenticated actor is required');
+      throw new MediaForbiddenError('Cần người dùng đã xác thực');
     }
     if (shopId === null) {
       if (actor.role !== 'ADMIN')
         throw new MediaForbiddenError(
-          'Platform media requires administrator access',
+          'Media của nền tảng cần quyền quản trị viên',
         );
       return;
     }
     if (typeof shopId !== 'string' || !uuid.test(shopId))
-      throw new MediaValidationError('Invalid media shop identifier');
+      throw new MediaValidationError('Mã cửa hàng của media không hợp lệ');
     await this.shops.requireManageable(shopId, actor);
   }
 
