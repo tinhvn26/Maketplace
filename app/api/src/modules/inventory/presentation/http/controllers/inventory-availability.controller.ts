@@ -3,7 +3,6 @@ import { InventoryAvailabilityService } from '../../../application/availability/
 import { AvailabilityQuery } from '../dto/inventory.requests.js';
 import { InventoryExceptionFilter } from '../filters/inventory-exception.filter.js';
 
-/** Public in/out-of-stock signal; never exposes quantities. */
 @Controller('inventory')
 @UseFilters(InventoryExceptionFilter)
 export class InventoryAvailabilityController {

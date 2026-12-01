@@ -23,7 +23,6 @@ const STATUSES: readonly string[] = [
 type ReservationRow = PrismaReservation & { lines: PrismaLine[] };
 
 const withLines = {
-  // position keeps allocation order, so a replayed request answers exactly like the first one.
   lines: { orderBy: { position: 'asc' } },
 } satisfies Prisma.InventoryReservationInclude;
 
@@ -58,7 +57,6 @@ export class PrismaReservationRepository implements ReservationRepository {
         },
       });
     } catch (error) {
-      // A duplicate key means another request won the race: the caller re-reads and replays it.
       translateStorageError(error);
     }
   }
@@ -103,11 +101,7 @@ export class PrismaReservationRepository implements ReservationRepository {
     return rows.map((row) => row.id);
   }
 
-  private toReservation({
-    lines,
-    status,
-    ...row
-  }: ReservationRow): Reservation {
+  private toReservation({lines, status, ...row}: ReservationRow): Reservation {
     if (!STATUSES.includes(status))
       throw new Error('Unsupported persisted reservation status');
     return {

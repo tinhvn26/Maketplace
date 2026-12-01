@@ -8,7 +8,6 @@ export type StockMovementType =
   | 'EXPIRE'
   | 'SHIP';
 
-/** Append-only ledger entry; deltas are the change applied to one stock row. */
 export interface StockMovement {
   stockId: string;
   type: StockMovementType;

@@ -37,13 +37,10 @@ export class PrismaInventoryUnitOfWork implements InventoryUnitOfWork {
   ): Promise<T> {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Take SQLite's write lock before reading, so concurrent writers queue here
-        // instead of failing at their first write on a stale snapshot.
         await tx.$executeRaw`UPDATE "InventoryReservation" SET "version" = "version" WHERE "id" = ''`;
         return work(repositories(tx));
       });
     } catch (error) {
-      // A unique violation no repository translated must surface as 409, not 500.
       return translateStorageError(error, () => new InventoryConflictError());
     }
   }

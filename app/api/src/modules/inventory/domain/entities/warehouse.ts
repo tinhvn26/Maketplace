@@ -6,11 +6,9 @@ import {
 
 export interface Warehouse {
   id: string;
-  /** null = platform warehouse, managed by administrators. */
   shopId: string | null;
   name: string;
   code: string;
-  /** Lower value is allocated first. */
   priority: number;
   isActive: boolean;
   version: number;

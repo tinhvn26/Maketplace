@@ -29,7 +29,6 @@ export interface Reservation {
   updatedAt: Date;
 }
 
-/** Lines whose units are still held in stock.reserved. */
 export function heldLines(reservation: Reservation): ReservationLine[] {
   return reservation.status === 'ACTIVE' || reservation.status === 'ALLOCATED'
     ? reservation.lines.filter((line) => line.shippedAt === null)

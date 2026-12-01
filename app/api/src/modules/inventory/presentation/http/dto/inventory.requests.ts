@@ -154,7 +154,6 @@ export class StockQuery {
 }
 
 export class AvailabilityQuery {
-  /** Comma-separated variant ids: ?variantIds=a,b,c */
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string'
       ? value

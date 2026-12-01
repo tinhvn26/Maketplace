@@ -16,11 +16,6 @@ export interface StockAllocation {
   quantity: number;
 }
 
-/**
- * Splits each line across active warehouses: lowest priority value first, then
- * the warehouse with the most available units, then warehouse id for stable
- * ordering. All lines are allocated or none are.
- */
 export function allocateStock(
   lines: ReadonlyArray<{ variantId: string; quantity: number }>,
   candidates: readonly AllocationCandidate[],

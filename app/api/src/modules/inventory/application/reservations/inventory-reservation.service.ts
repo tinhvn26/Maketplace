@@ -66,16 +66,11 @@ export class InventoryReservationService implements InventoryReservations {
       )
       .digest('hex');
 
-    // A replay is answered before pricing so it survives the variant being retired later.
     const existing = await this.unitOfWork.read((tx) =>
       tx.reservations.findByIdempotencyKey(input.idempotencyKey),
     );
     if (existing) return this.replay(existing, requestHash);
 
-    // Rejects variants that are unpublished, inactive, or whose shop cannot sell.
-    // Known gap: the quote runs before the transaction, so a variant retired in
-    // between can still be held. The hold expires by TTL, and Orders must quote
-    // again at confirm time before taking payment.
     await this.pricing.quote({ lines: input.lines });
 
     return retryOnConflict(() =>
@@ -154,22 +149,16 @@ export class InventoryReservationService implements InventoryReservations {
     );
   }
 
-  release(
-    reservationId: string,
-    options: { refuseIfShipped?: boolean } = {},
-  ): Promise<ReservationResult> {
+  release(reservationId: string, options: { refuseIfShipped?: boolean } = {}): Promise<ReservationResult> {
     const id = inventoryId(reservationId, 'mã lượt giữ hàng');
     return retryOnConflict(() =>
       this.unitOfWork.run(async (tx) => {
         const current = await this.load(tx, id);
-        // Checked in the same transaction as the release, so a concurrent ship cannot slip in between.
         if (
           options.refuseIfShipped &&
           current.lines.some((line) => line.shippedAt !== null)
         )
-          throw new ReservationStateError(
-            'Một phần hàng giữ đã được giao',
-          );
+          throw new ReservationStateError('Một phần hàng giữ đã được giao');
         const now = this.clock.now();
         const { reservation, released } = releaseReservation(current, now);
         if (reservation === current) return this.toResult(current);
@@ -241,7 +230,7 @@ export class InventoryReservationService implements InventoryReservations {
           this.unitOfWork.run(async (tx) => {
             const current = await tx.reservations.findById(id);
             const now = this.clock.now();
-            // Confirmed or released meanwhile: nothing left to expire.
+        
             if (!current || !isReservationExpired(current, now)) return false;
             const { reservation, released } = expireReservation(current, now);
             await this.giveBack(
@@ -258,7 +247,6 @@ export class InventoryReservationService implements InventoryReservations {
         );
         if (done) expired++;
       } catch (error) {
-        // One busy reservation must not stop the sweep; it is retried on the next run.
         if (!(error instanceof InventoryConflictError)) throw error;
       }
     }
@@ -292,24 +280,17 @@ export class InventoryReservationService implements InventoryReservations {
         quantity: positiveQuantity(line.quantity, MAX_LINE_QUANTITY),
       };
     });
-    // Sorted so the same request hashes identically regardless of line order.
     lines.sort((a, b) => a.variantId.localeCompare(b.variantId));
     return { idempotencyKey, reference, lines };
   }
 
-  private replay(
-    existing: Reservation,
-    requestHash: string,
-  ): ReservationResult {
+  private replay(existing: Reservation, requestHash: string): ReservationResult {
     if (existing.requestHash !== requestHash)
       throw new IdempotencyConflictError();
     return this.toResult(existing);
   }
 
-  private async load(
-    tx: InventoryRepositories,
-    id: string,
-  ): Promise<Reservation> {
+  private async load(tx: InventoryRepositories, id: string): Promise<Reservation> {
     const reservation = await tx.reservations.findById(id);
     if (!reservation) throw new InventoryNotFoundError('Không tìm thấy lượt giữ hàng');
     return reservation;
@@ -323,7 +304,6 @@ export class InventoryReservationService implements InventoryReservations {
     return new Map(stocks.map((stock) => [stock.id, stock]));
   }
 
-  /** Returns held units to stock and records why. */
   private async giveBack(
     tx: InventoryRepositories,
     lines: readonly ReservationLine[],

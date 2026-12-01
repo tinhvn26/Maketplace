@@ -148,7 +148,6 @@ export class InventoryStockService {
     );
   }
 
-  /** Moves units between two warehouses of the same scope, atomically and instantly. */
   async transfer(
     scope: InventoryScope,
     input: {
@@ -182,7 +181,7 @@ export class InventoryStockService {
         const target =
           (await tx.stocks.findByKey(toId, variantId)) ??
           (await this.insertEmpty(tx, toId, variantId, now));
-        // Never takes units that are reserved: on-hand may not fall below reserved.
+  
         const from = await tx.stocks.save(
           adjustStock(source, -quantity, now),
           source.version,
@@ -223,11 +222,7 @@ export class InventoryStockService {
     );
   }
 
-  async list(
-    scope: InventoryScope,
-    query: StockListQuery,
-    actor: ShopActor,
-  ): Promise<InventoryPage<StockResult>> {
+  async list(scope: InventoryScope, query: StockListQuery, actor: ShopActor): Promise<InventoryPage<StockResult>> {
     await authorizeScope(this.shops, scope, actor);
     const { page, limit } = normalizePaging(query.page, query.limit);
     const result = await this.unitOfWork.read((tx) =>
@@ -246,11 +241,7 @@ export class InventoryStockService {
     );
   }
 
-  async movements(
-    scope: InventoryScope,
-    query: StockListQuery,
-    actor: ShopActor,
-  ): Promise<InventoryPage<StockMovementRecord>> {
+  async movements(scope: InventoryScope, query: StockListQuery, actor: ShopActor): Promise<InventoryPage<StockMovementRecord>> {
     await authorizeScope(this.shops, scope, actor);
     const { page, limit } = normalizePaging(query.page, query.limit);
     const result = await this.unitOfWork.read((tx) =>
@@ -265,22 +256,13 @@ export class InventoryStockService {
     return toPage(result, page, limit);
   }
 
-  /** A warehouse of another shop is reported as missing, not forbidden. */
-  private async requireWarehouse(
-    tx: InventoryRepositories,
-    scope: InventoryScope,
-    id: string,
-  ): Promise<void> {
+  private async requireWarehouse(tx: InventoryRepositories, scope: InventoryScope, id: string): Promise<void> {
     const warehouse = await tx.warehouses.findById(id);
     if (!warehouse || warehouse.shopId !== scope.shopId)
       throw new InventoryNotFoundError('Không tìm thấy kho');
   }
 
-  /** Stock may only be kept for variants that belong to the warehouse's own shop. */
-  private async assertVariantInScope(
-    scope: InventoryScope,
-    variantId: string,
-  ): Promise<void> {
+  private async assertVariantInScope(scope: InventoryScope, variantId: string): Promise<void> {
     const [owner] = await this.variants.findVariantShops([variantId]);
     if (!owner || owner.shopId !== scope.shopId)
       throw new InventoryNotFoundError('Không tìm thấy biến thể trong cửa hàng này');

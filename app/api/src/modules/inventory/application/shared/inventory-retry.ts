@@ -1,6 +1,5 @@
 import { InventoryVersionConflictError } from '../../domain/errors/inventory.errors.js';
 
-/** Re-runs a whole unit of work when a compare-and-set lost to a concurrent writer. */
 export async function retryOnConflict<T>(
   operation: () => Promise<T>,
   attempts = 3,

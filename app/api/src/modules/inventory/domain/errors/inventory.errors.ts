@@ -30,7 +30,6 @@ export class InventoryConflictError extends Error {
   }
 }
 
-/** Optimistic-lock loss; callers retry the whole unit of work. */
 export class InventoryVersionConflictError extends InventoryConflictError {
   override readonly code = 'INVENTORY_VERSION_CONFLICT';
   constructor(message = 'Tồn kho đã thay đổi; hãy tải lại trước khi thử lại') {
@@ -39,7 +38,6 @@ export class InventoryVersionConflictError extends InventoryConflictError {
   }
 }
 
-/** The client sent an outdated version; retrying the same request cannot succeed. */
 export class InventoryStaleVersionError extends InventoryConflictError {
   override readonly code = 'INVENTORY_STALE_VERSION';
   constructor(message = 'Tồn kho đã thay đổi; hãy tải lại trước khi thử lại') {

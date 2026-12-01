@@ -18,11 +18,6 @@ export function isSqliteBusy(error: unknown): boolean {
   return code === 'SQLITE_BUSY' || code === 'SQLITE_LOCKED';
 }
 
-/**
- * Maps storage failures to inventory errors. A lost race (busy database or a
- * concurrent insert of the same key) is retryable; the caller decides what a
- * unique violation means through `onUnique`.
- */
 export function translateStorageError(
   error: unknown,
   onUnique: () => Error = () => new InventoryVersionConflictError(),

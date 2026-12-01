@@ -29,7 +29,6 @@ import { InventoryAuthenticatedGuard } from '../guards/inventory-authenticated.g
 const uuid = new ParseUUIDPipe({ version: '4' });
 const platform = { shopId: null };
 
-/** Platform warehouses (not owned by any shop); administrators only. */
 @Controller('admin/inventory')
 @UseGuards(InventoryAuthenticatedGuard, AdminRoleGuard)
 @UseFilters(InventoryExceptionFilter)

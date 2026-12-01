@@ -47,7 +47,6 @@ export class PrismaStockRepository implements StockRepository {
     try {
       await this.db.inventoryStock.create({ data: stock });
     } catch (error) {
-      // A concurrent insert of the same (warehouse, variant) is a lost race: re-read and retry.
       translateStorageError(error);
     }
   }
@@ -70,9 +69,7 @@ export class PrismaStockRepository implements StockRepository {
     );
   }
 
-  async findCandidates(
-    variantIds: readonly string[],
-  ): Promise<StockCandidate[]> {
+  async findCandidates(variantIds: readonly string[]): Promise<StockCandidate[]> {
     const rows = await this.db.inventoryStock.findMany({
       where: { variantId: { in: [...variantIds] } },
       include: { warehouse: { select: { priority: true, isActive: true } } },

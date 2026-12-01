@@ -4,7 +4,6 @@ import type { InventoryUnitOfWork } from '../ports/inventory-unit-of-work.js';
 
 const MAX_VARIANTS = 100;
 
-/** Public stock signal; never reveals quantities. */
 export class InventoryAvailabilityService {
   constructor(private readonly unitOfWork: InventoryUnitOfWork) {}
 

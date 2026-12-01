@@ -10,12 +10,10 @@ import {
 import { InventoryAccessDeniedError } from '../../domain/errors/inventory.errors.js';
 import type { InventoryAccessReader } from '../ports/inventory-access.reader.js';
 
-/** Whose inventory is addressed: one shop's, or the platform's (shopId null). */
 export interface InventoryScope {
   shopId: string | null;
 }
 
-/** Shop scopes follow shop ownership rules; the platform scope is administrator-only. */
 export async function authorizeScope(
   shops: ShopAccess,
   scope: InventoryScope,
@@ -28,8 +26,6 @@ export async function authorizeScope(
   if (actor.role !== 'ADMIN') throw new InventoryAccessDeniedError();
 }
 
-/** `authorizeScope` again inside the write transaction, which holds the write
- * lock, so the shop or account cannot change before the commit. */
 export async function recheckScope(
   access: InventoryAccessReader,
   scope: InventoryScope,

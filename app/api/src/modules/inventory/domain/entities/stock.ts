@@ -94,7 +94,6 @@ export function releaseStock(stock: Stock, quantity: number, now: Date) {
   );
 }
 
-/** Shipping consumes reserved units: both on-hand and reserved decrease. */
 export function shipStock(stock: Stock, quantity: number, now: Date) {
   positiveQuantity(quantity);
   return next(stock, stock.onHand - quantity, stock.reserved - quantity, now);

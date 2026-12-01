@@ -27,7 +27,6 @@ import { InventoryAuthenticatedGuard } from '../guards/inventory-authenticated.g
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** A shop owner (or administrator) managing one shop's warehouses and stock. */
 @Controller('seller/shops/:shopId/inventory')
 @UseGuards(InventoryAuthenticatedGuard)
 @UseFilters(InventoryExceptionFilter)
