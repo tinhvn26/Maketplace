@@ -6,6 +6,7 @@ import type {
   User,
 } from '../../../../platform/database/generated/client.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { revokeUserCredentials } from './user-credentials.js';
 import { EmailAlreadyExistsError } from '../../domain/errors/auth.errors.js';
 import type {
   AccountActionPurpose,
@@ -30,8 +31,6 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
   async queue(input: QueueAccountActionInput): Promise<boolean> {
     const actionId = input.id ?? randomUUID();
     return this.prisma.$transaction(async (tx) => {
-      // Take SQLite's write lock before reading so concurrent resends cannot
-      // both pass the cooldown or race an attempt reservation.
       await tx.$executeRaw`
         UPDATE "User" SET "authVersion" = "authVersion"
         WHERE "id" = ${input.userId}
@@ -115,13 +114,8 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
     });
   }
 
-  async claimPasswordResetAttempt(
-    emailNormalized: string,
-    now: Date,
-  ): Promise<{ id: string; tokenHash: string } | null> {
+  async claimPasswordResetAttempt(emailNormalized: string, now: Date): Promise<{ id: string; tokenHash: string } | null> {
     return this.prisma.$transaction(async (tx) => {
-      // A SQL no-op obtains the write lock without changing the profile's
-      // updatedAt. Commit the attempt before the service checks the code.
       const matched = await tx.$executeRaw`
         UPDATE "User" SET "authVersion" = "authVersion"
         WHERE "emailNormalized" = ${emailNormalized}
@@ -167,11 +161,7 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
     });
   }
 
-  async isValid(
-    tokenHash: string,
-    purpose: AccountActionPurpose,
-    now: Date,
-  ): Promise<boolean> {
+  async isValid(tokenHash: string, purpose: AccountActionPurpose, now: Date): Promise<boolean> {
     const action = await this.prisma.accountAction.findUnique({
       where: { tokenHash },
       include: { user: true },
@@ -197,11 +187,7 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
     });
   }
 
-  async resetPassword(
-    tokenHash: string,
-    passwordHash: string,
-    now: Date,
-  ): Promise<void> {
+  async resetPassword(tokenHash: string, passwordHash: string, now: Date): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const action = await this.consume(tx, tokenHash, 'RESET_PASSWORD', now);
       const updated = await tx.user.updateMany({
@@ -216,7 +202,7 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
         },
       });
       if (updated.count !== 1) throw new InvalidAccountActionError();
-      await this.revokeCredentials(tx, action.userId, now);
+      await revokeUserCredentials(tx, action.userId, now);
     });
   }
 
@@ -243,7 +229,7 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
           },
         });
         if (updated.count !== 1) throw new InvalidAccountActionError();
-        await this.revokeCredentials(tx, action.userId, now);
+        await revokeUserCredentials(tx, action.userId, now);
       });
     } catch (error) {
       if (
@@ -291,22 +277,6 @@ export class PrismaAccountActionRepository implements AccountActionRepository {
       deletedAt: null,
       authVersion: action.authVersion,
     };
-  }
-
-  private async revokeCredentials(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    now: Date,
-  ): Promise<void> {
-    await this.retirePendingMail(tx, { userId }, now);
-    await tx.authSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: now },
-    });
-    await tx.accountAction.updateMany({
-      where: { userId, consumedAt: null },
-      data: { consumedAt: now },
-    });
   }
 
   private async retirePendingMail(

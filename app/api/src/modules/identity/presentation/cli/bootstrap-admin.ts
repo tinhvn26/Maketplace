@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { isEmail } from 'class-validator';
 import { pathToFileURL } from 'node:url';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { revokeUserCredentials } from '../../infrastructure/persistence/user-credentials.js';
 
 export interface BootstrapAdminResult {
   id: string;
@@ -9,7 +10,6 @@ export interface BootstrapAdminResult {
   alreadyAdmin: boolean;
 }
 
-/** Explicit server-operator command; never exposed through the public API. */
 export async function bootstrapAdmin(
   prisma: PrismaService,
   email: string,
@@ -19,8 +19,6 @@ export async function bootstrapAdmin(
     throw new Error('Cần email hợp lệ của một tài khoản đã tồn tại');
   }
   return prisma.$transaction(async (tx) => {
-    // Obtain SQLite's write lock before reading the administrator count. A plain
-    // SQL no-op leaves updatedAt and authVersion unchanged on idempotent runs.
     await tx.$executeRaw`
       UPDATE "User" SET "authVersion" = "authVersion"
       WHERE "emailNormalized" = ${emailNormalized}
@@ -63,23 +61,7 @@ export async function bootstrapAdmin(
     });
     if (result.count !== 1)
       throw new Error('Tài khoản đã thay đổi trong lúc khởi tạo; hãy chạy lại lệnh');
-    await tx.authSession.updateMany({
-      where: { userId: user.id, revokedAt: null },
-      data: { revokedAt: now },
-    });
-    await tx.identityMail.updateMany({
-      where: { sentAt: null, action: { is: { userId: user.id } } },
-      data: {
-        text: '',
-        expiresAt: now,
-        lockedUntil: null,
-        lastError: 'ACCOUNT_ACTION_UNAVAILABLE',
-      },
-    });
-    await tx.accountAction.updateMany({
-      where: { userId: user.id, consumedAt: null },
-      data: { consumedAt: now },
-    });
+    await revokeUserCredentials(tx, user.id, now);
     return { id: user.id, email: user.emailNormalized, alreadyAdmin: false };
   });
 }
