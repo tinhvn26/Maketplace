@@ -15,7 +15,9 @@ import type { RegisterInput } from './register.input.js';
 import { AuthService } from './auth.service.js';
 
 function setup() {
-  const now = new Date();
+  const now = new Date('2026-01-01T00:00:00Z');
+  const ids = { next: vi.fn(() => 'generated-id') };
+  const clock = { now: vi.fn(() => now) };
   const userData = {
     id: 'user',
     fullName: 'Account Owner',
@@ -102,7 +104,12 @@ function setup() {
       sessions,
       verification,
       logger,
+      ids,
+      clock,
     ),
+    now,
+    ids,
+    clock,
     verification,
     logger,
     user,
@@ -148,15 +155,18 @@ describe('AuthService session boundary', () => {
     },
   );
   it('persists only a refresh hash with the verified credential version at login', async () => {
-    const { service, sessions, users, result } = setup();
+    const { service, sessions, users, result, now } = setup();
     await expect(
       service.login({ email: ' OWNER@EXAMPLE.COM ', password: 'password' }),
     ).resolves.toBe(result);
     expect(users.findByEmail).toHaveBeenCalledWith('owner@example.com');
     const stored = sessions.createIfActive.mock.calls[0][0];
     expect(stored).toMatchObject({
+      id: 'generated-id',
       userId: 'user',
       authVersion: 4,
+      createdAt: now,
+      lastUsedAt: now,
       revokedAt: null,
     });
     expect(stored.refreshTokenHash).toBe(
@@ -192,8 +202,9 @@ describe('AuthService session boundary', () => {
   });
 
   it('rotates both tokens without extending the established session deadline', async () => {
-    const { service, tokens, sessions, session, result } = setup();
+    const { service, tokens, sessions, session, result, now } = setup();
     await expect(service.refresh('old-refresh')).resolves.toBe(result);
+    expect(sessions.findActive).toHaveBeenCalledWith('session', 'user', now);
     expect(tokens.issue).toHaveBeenCalledWith(
       'user',
       'session',
@@ -204,7 +215,7 @@ describe('AuthService session boundary', () => {
       'user',
       createHash('sha256').update('old-refresh').digest('hex'),
       createHash('sha256').update(result.refreshToken).digest('hex'),
-      expect.any(Date),
+      now,
     );
   });
 
@@ -304,8 +315,56 @@ describe('AuthService registration boundary', () => {
     },
   );
 
+  it.each([
+    {
+      changes: { fullName: ' ', email: 'invalid-email', password: 'short' },
+      expected: new InvalidFullNameError(),
+    },
+    {
+      changes: {
+        email: 'invalid-email',
+        password: 'short',
+        phoneNumber: 'bad',
+      },
+      expected: new InvalidRegistrationInputError(
+        'Email phải là địa chỉ email hợp lệ',
+      ),
+    },
+    {
+      changes: {
+        password: 'short',
+        avatarUrl: 'invalid-url',
+        phoneNumber: 'bad',
+      },
+      expected: new InvalidRegistrationInputError(
+        'Mật khẩu phải có từ 8 đến 128 ký tự',
+      ),
+    },
+    {
+      changes: { avatarUrl: 'invalid-url', phoneNumber: 'bad' },
+      expected: new InvalidRegistrationInputError(
+        'URL ảnh đại diện phải là URL HTTP hoặc HTTPS',
+      ),
+    },
+  ])(
+    'preserves validation priority for multiple invalid fields: $changes',
+    async ({ changes, expected }) => {
+      const { service, users, passwords } = setup();
+      await expect(
+        service.register({ ...input, ...changes }),
+      ).rejects.toMatchObject({
+        name: expected.name,
+        code: expected.code,
+        message: expected.message,
+      });
+      expect(users.findByEmail).not.toHaveBeenCalled();
+      expect(passwords.hash).not.toHaveBeenCalled();
+      expect(users.create).not.toHaveBeenCalled();
+    },
+  );
+
   it('creates a normalized account and requests verification for non-HTTP callers', async () => {
-    const { service, users, verification } = setup();
+    const { service, users, verification, now } = setup();
     users.findByEmail.mockResolvedValue(null);
     let committed = false;
     users.create.mockImplementation(async (newUser, details) => {
@@ -329,8 +388,11 @@ describe('AuthService registration boundary', () => {
     expect(profile).not.toHaveProperty('passwordHash');
     expect(users.create).toHaveBeenCalledWith(
       expect.objectContaining({
+        id: 'generated-id',
         emailNormalized: 'new@example.com',
         passwordHash: 'new-password-hash',
+        createdAt: now,
+        updatedAt: now,
       }),
       { avatarUrl: null },
     );

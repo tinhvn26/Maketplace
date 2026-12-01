@@ -4,6 +4,7 @@ import type { ConfigType } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MailModule } from '@nestjs/mail';
+import { randomUUID } from 'node:crypto';
 import authConfig from '../../config/auth.config.js';
 import identityMailConfig from '../../config/identity-mail.config.js';
 import { DatabaseModule } from '../../platform/database/database.module.js';
@@ -106,6 +107,8 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
           sessions,
           verification,
           logger,
+          { next: randomUUID },
+          { now: () => new Date() },
         ),
     },
     {

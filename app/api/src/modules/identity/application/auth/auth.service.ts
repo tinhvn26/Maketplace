@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
-import type { User } from '../../domain/entities/user.js';
+import { createHash } from 'node:crypto';
+import { createUser, isUserActive } from '../../domain/entities/user.js';
 import { isUserRole } from '../../domain/types/user-role.type.js';
 import {
   isValidEmail,
@@ -8,7 +8,6 @@ import {
   isValidPhoneNumber,
 } from '../../domain/policies/user-input.policy.js';
 import { isValidAvatarUrl } from '../../domain/policies/profile-input.policy.js';
-import { isUserActive } from '../../domain/entities/user.js';
 import {
   EmailAlreadyExistsError,
   InvalidCredentialsError,
@@ -38,6 +37,8 @@ export class AuthService {
     private readonly sessionRepository: SessionRepository,
     private readonly verification: EmailVerificationRequester,
     private readonly logger: IdentityLogger,
+    private readonly ids: { next(): string },
+    private readonly clock: { now(): Date },
   ) {}
 
   async login(input: LoginInput): Promise<AuthTokens> {
@@ -57,8 +58,8 @@ export class AuthService {
       throw new InvalidCredentialsError();
     }
 
-    const now = new Date();
-    const sessionId = randomUUID();
+    const now = this.clock.now();
+    const sessionId = this.ids.next();
     const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const tokens = await this.tokenIssuer.issue(user.id, sessionId, expiresAt);
     const created = await this.sessionRepository.createIfActive({
@@ -80,14 +81,17 @@ export class AuthService {
   }
 
   async register(input: RegisterInput): Promise<UserProfileResult> {
+    // Reject invalid input before looking up accounts or hashing passwords.
     if (!isValidFullName(input.fullName)) {
       throw new InvalidFullNameError();
     }
-    const fullName = input.fullName.trim();
     const emailNormalized =
       typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+
     if (!isValidEmail(emailNormalized)) {
-      throw new InvalidRegistrationInputError('Email phải là địa chỉ email hợp lệ');
+      throw new InvalidRegistrationInputError(
+        'Email phải là địa chỉ email hợp lệ',
+      );
     }
     if (!isValidPassword(input.password)) {
       throw new InvalidRegistrationInputError(
@@ -115,21 +119,14 @@ export class AuthService {
     }
 
     const passwordHash = await this.passwordHasher.hash(input.password);
-    const now = new Date();
-    const user: User = {
-      id: randomUUID(),
-      fullName,
-      emailNormalized,
+    const user = createUser({
+      id: this.ids.next(),
+      fullName: input.fullName,
+      email: input.email,
       passwordHash,
-      phoneNumber: input.phoneNumber?.trim() ?? null,
-      status: 'ACTIVE',
-      role: 'CUSTOMER',
-      emailVerifiedAt: null,
-      authVersion: 0,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-    };
+      phoneNumber: input.phoneNumber,
+      now: this.clock.now(),
+    });
 
     const savedUser = await this.userRepository.create(user, {
       avatarUrl: input.avatarUrl ?? null,
@@ -140,8 +137,6 @@ export class AuthService {
         savedUser.user.emailNormalized,
       );
     } catch {
-      // Registration has committed. Verification can be requested again.
-      // Never include the recipient, token, or provider error in logs.
       this.logger.error('Could not queue the registration verification email');
     }
 
@@ -158,7 +153,7 @@ export class AuthService {
     const active = await this.sessionRepository.findActive(
       subject.sessionId,
       subject.userId,
-      new Date(),
+      this.clock.now(),
     );
 
     if (!active || !isUserRole(active.role)) {
@@ -175,7 +170,7 @@ export class AuthService {
       subject.userId,
       this.hashToken(refreshToken),
       this.hashToken(tokens.refreshToken),
-      new Date(),
+      this.clock.now(),
     );
 
     if (!rotated) {
@@ -186,17 +181,17 @@ export class AuthService {
   }
 
   async logout(userId: string, sessionId: string): Promise<void> {
-    await this.sessionRepository.revoke(sessionId, userId, new Date());
+    await this.sessionRepository.revoke(sessionId, userId, this.clock.now());
   }
 
   async logoutAll(userId: string): Promise<void> {
-    await this.sessionRepository.revokeAll(userId, new Date());
+    await this.sessionRepository.revokeAll(userId, this.clock.now());
   }
 
   async listSessions(userId: string, currentSessionId: string) {
     const sessions = await this.sessionRepository.listActive(
       userId,
-      new Date(),
+      this.clock.now(),
     );
     return sessions.map((session) => ({
       id: session.id,
