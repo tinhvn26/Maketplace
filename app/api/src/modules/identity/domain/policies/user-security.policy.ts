@@ -1,3 +1,5 @@
+import { LastAdminError } from '../errors/users.errors.js';
+
 export interface UserSecurityState {
   role: string;
   status: string;
@@ -35,4 +37,18 @@ export function canRemoveAdministratorAccess(
   activeAdministratorCount: number,
 ): boolean {
   return !isActiveAdministrator(user) || activeAdministratorCount > 1;
+}
+
+export function assertKeepsAdministrator(
+  before: UserSecurityState,
+  after: UserSecurityState,
+  activeAdministratorCount: number,
+): void {
+  if (
+    isActiveAdministrator(before) &&
+    !isActiveAdministrator(after) &&
+    activeAdministratorCount <= 1
+  ) {
+    throw new LastAdminError();
+  }
 }

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertKeepsAdministrator,
   canRemoveAdministratorAccess,
   isActiveAdministrator,
   removesAdministratorAccess,
   type UserSecurityState,
 } from './user-security.policy.js';
+import { LastAdminError } from '../errors/users.errors.js';
 import { isUserRole, USER_ROLES } from '../types/user-role.type.js';
 
 const administrator: UserSecurityState = {
@@ -76,4 +78,26 @@ describe('administrator security policy', () => {
       expect(removesAdministratorAccess(change)).toBe(false);
     },
   );
+});
+
+describe('assertKeepsAdministrator', () => {
+  const customer: UserSecurityState = { ...administrator, role: 'CUSTOMER' };
+
+  it('rejects removing the last active administrator', () => {
+    expect(() =>
+      assertKeepsAdministrator(administrator, customer, 1),
+    ).toThrow(LastAdminError);
+  });
+
+  it('allows it while another administrator remains', () => {
+    expect(() =>
+      assertKeepsAdministrator(administrator, customer, 2),
+    ).not.toThrow();
+  });
+
+  it('ignores accounts that are not active administrators', () => {
+    expect(() =>
+      assertKeepsAdministrator(customer, { ...customer, status: 'LOCKED' }, 1),
+    ).not.toThrow();
+  });
 });
