@@ -22,13 +22,107 @@ import type {
   AdminUserChange,
   CredentialSnapshot,
   UserListQuery,
+  UserLock,
   UserRepository,
+  UserStore,
 } from '../../application/ports/user.repository.js';
 import type {
   UserProfileDetails,
   UserProfileRecord,
 } from '../../application/users/user-profile.record.js';
+import { revokeUserCredentials } from './user-credentials.js';
 import type { UpdateProfileInput } from '../../application/users/update-profile.input.js';
+
+class PrismaUserStore implements UserStore {
+  constructor(private readonly db: Prisma.TransactionClient) {}
+
+  async findById(id: string): Promise<User | null> {
+    const user = await this.db.user.findFirst({ where: { id, deletedAt: null } });
+    return user ? toDomainUser(user) : null;
+  }
+
+  async findByEmail(emailNormalized: string): Promise<User | null> {
+    const user = await this.db.user.findFirst({
+      where: { emailNormalized, deletedAt: null },
+    });
+    return user ? toDomainUser(user) : null;
+  }
+
+  async findProfileById(id: string): Promise<UserProfileRecord | null> {
+    const user = await this.db.user.findFirst({
+      where: { id, deletedAt: null },
+      include: { profile: true },
+    });
+    return user ? toProfileRecord(user) : null;
+  }
+
+  countActiveAdministrators(): Promise<number> {
+    return this.db.user.count({
+      where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
+    });
+  }
+
+  async save(user: User, expectedAuthVersion: number): Promise<void> {
+    let count: number;
+    try {
+      ({ count } = await this.db.user.updateMany({
+        where: { id: user.id, authVersion: expectedAuthVersion, deletedAt: null },
+        data: {
+          fullName: user.fullName,
+          emailNormalized: user.emailNormalized,
+          passwordHash: user.passwordHash,
+          phoneNumber: user.phoneNumber,
+          status: user.status,
+          role: user.role,
+          emailVerifiedAt: user.emailVerifiedAt,
+          authVersion: user.authVersion,
+          deletedAt: user.deletedAt,
+          updatedAt: user.updatedAt,
+        },
+      }));
+    } catch (error) {
+      if (isUniqueConstraintError(error)) throw new EmailAlreadyExistsError();
+      throw error;
+    }
+    if (count !== 1) throw new AccountChangedError();
+  }
+
+  async saveAvatar(userId: string, avatarUrl: string | null): Promise<void> {
+    await this.db.userProfile.upsert({
+      where: { userId },
+      create: { userId, avatarUrl },
+      update: { avatarUrl },
+    });
+  }
+
+  async retainSession(input: {
+    sessionId: string;
+    userId: string;
+    expectedAuthVersion: number;
+    nextAuthVersion: number;
+    now: Date;
+  }): Promise<boolean> {
+    const { count } = await this.db.authSession.updateMany({
+      where: {
+        id: input.sessionId,
+        userId: input.userId,
+        authVersion: input.expectedAuthVersion,
+        revokedAt: null,
+        expiresAt: { gt: input.now },
+      },
+      data: { authVersion: input.nextAuthVersion },
+    });
+    return count === 1;
+  }
+
+  revokeCredentials(
+    userId: string,
+    now: Date,
+    preserveSessionId?: string,
+  ): Promise<void> {
+    return revokeUserCredentials(this.db, userId, now, preserveSessionId);
+  }
+}
 
 type UserWithProfile = Prisma.UserGetPayload<{ include: { profile: true } }>;
 
@@ -36,18 +130,31 @@ type UserWithProfile = Prisma.UserGetPayload<{ include: { profile: true } }>;
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async transaction<T>(lock: UserLock, work: (store: UserStore) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      if ('userId' in lock) await this.lockUser(tx, lock.userId);
+      else
+        await tx.$executeRaw`
+          UPDATE "User" SET "authVersion" = "authVersion"
+          WHERE "emailNormalized" = ${lock.emailNormalized}
+            AND "status" = 'ACTIVE' AND "deletedAt" IS NULL
+        `;
+      return work(new PrismaUserStore(tx));
+    });
+  }
+
   async findById(id: string): Promise<User | null> {
     const user = await this.prisma.user.findFirst({
       where: { id, deletedAt: null },
     });
-    return user ? this.toDomainUser(user) : null;
+    return user ? toDomainUser(user) : null;
   }
 
   async findByEmail(emailNormalized: string): Promise<User | null> {
     const user = await this.prisma.user.findFirst({
       where: { emailNormalized, deletedAt: null },
     });
-    return user ? this.toDomainUser(user) : null;
+    return user ? toDomainUser(user) : null;
   }
 
   async findProfileById(id: string): Promise<UserProfileRecord | null> {
@@ -55,13 +162,10 @@ export class PrismaUserRepository implements UserRepository {
       where: { id, deletedAt: null },
       include: { profile: true },
     });
-    return user ? this.toProfileRecord(user) : null;
+    return user ? toProfileRecord(user) : null;
   }
 
-  async create(
-    user: User,
-    profile: UserProfileDetails,
-  ): Promise<UserProfileRecord> {
+  async create(user: User, profile: UserProfileDetails): Promise<UserProfileRecord> {
     try {
       const created = await this.prisma.user.create({
         data: {
@@ -81,19 +185,16 @@ export class PrismaUserRepository implements UserRepository {
         },
         include: { profile: true },
       });
-      return this.toProfileRecord(created);
+      return toProfileRecord(created);
     } catch (error) {
-      if (this.isUniqueConstraintError(error)) {
+      if (isUniqueConstraintError(error)) {
         throw new EmailAlreadyExistsError();
       }
       throw error;
     }
   }
 
-  async updateProfile(
-    id: string,
-    changes: UpdateProfileInput,
-  ): Promise<UserProfileRecord | null> {
+  async updateProfile(id: string, changes: UpdateProfileInput): Promise<UserProfileRecord | null> {
     return this.prisma.$transaction(async (tx) => {
       await this.lockUser(tx, id);
       const persisted = await tx.user.findFirst({
@@ -125,7 +226,7 @@ export class PrismaUserRepository implements UserRepository {
           update: { avatarUrl: changes.avatarUrl },
         });
       }
-      return this.toProfileRecord(
+      return toProfileRecord(
         await tx.user.findUniqueOrThrow({
           where: { id },
           include: { profile: true },
@@ -134,9 +235,7 @@ export class PrismaUserRepository implements UserRepository {
     });
   }
 
-  async list(
-    query: UserListQuery,
-  ): Promise<{ users: UserProfileRecord[]; total: number }> {
+  async list(query: UserListQuery): Promise<{ users: UserProfileRecord[]; total: number }> {
     const where: Prisma.UserWhereInput = {
       deletedAt: null,
       role: query.role,
@@ -160,13 +259,10 @@ export class PrismaUserRepository implements UserRepository {
       }),
       this.prisma.user.count({ where }),
     ]);
-    return { users: users.map((user) => this.toProfileRecord(user)), total };
+    return { users: users.map((user) => toProfileRecord(user)), total };
   }
 
-  async changePassword(
-    id: string,
-    change: CredentialSnapshot & { passwordHash: string },
-  ): Promise<void> {
+  async changePassword(id: string, change: CredentialSnapshot & { passwordHash: string }): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await this.credentialUser(tx, id, change);
       const now = new Date();
@@ -179,14 +275,11 @@ export class PrismaUserRepository implements UserRepository {
         },
       });
       if (updated.count !== 1) throw new AccountChangedError();
-      await this.revokeCredentials(tx, id, now);
+      await revokeUserCredentials(tx, id, now);
     });
   }
 
-  async changeEmail(
-    id: string,
-    change: CredentialSnapshot & { emailNormalized: string; sessionId: string },
-  ): Promise<void> {
+  async changeEmail(id: string, change: CredentialSnapshot & { emailNormalized: string; sessionId: string }): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
         const user = await this.credentialUser(tx, id, change);
@@ -212,20 +305,17 @@ export class PrismaUserRepository implements UserRepository {
           },
         });
         if (updated.count !== 1) throw new AccountChangedError();
-        await this.revokeCredentials(tx, id, now, change.sessionId);
+        await revokeUserCredentials(tx, id, now, change.sessionId);
       });
     } catch (error) {
-      if (this.isUniqueConstraintError(error)) {
+      if (isUniqueConstraintError(error)) {
         throw new EmailAlreadyExistsError();
       }
       throw error;
     }
   }
 
-  async deleteOwnAccount(
-    id: string,
-    snapshot: CredentialSnapshot,
-  ): Promise<void> {
+  async deleteOwnAccount(id: string, snapshot: CredentialSnapshot): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const user = await this.credentialUser(tx, id, snapshot);
       await this.preserveActiveAdmin(tx, user);
@@ -239,15 +329,11 @@ export class PrismaUserRepository implements UserRepository {
         },
       });
       if (updated.count !== 1) throw new AccountChangedError();
-      await this.revokeCredentials(tx, id, now);
+      await revokeUserCredentials(tx, id, now);
     });
   }
 
-  async adminUpdate(
-    actorId: string,
-    id: string,
-    change: AdminUserChange,
-  ): Promise<UserProfileRecord> {
+  async adminUpdate(actorId: string, id: string, change: AdminUserChange): Promise<UserProfileRecord> {
     return this.prisma.$transaction(async (tx) => {
       await this.lockUser(tx, id);
       const actor = await tx.user.findFirst({
@@ -272,7 +358,7 @@ export class PrismaUserRepository implements UserRepository {
         (change.role !== undefined && change.role !== persisted.role) ||
         (change.status !== undefined && change.status !== persisted.status);
       if (!changed) {
-        return this.toProfileRecord(persisted);
+        return toProfileRecord(persisted);
       }
       const now = new Date();
       const updated = await tx.user.updateMany({
@@ -286,8 +372,8 @@ export class PrismaUserRepository implements UserRepository {
         },
       });
       if (updated.count !== 1) throw new AccountChangedError();
-      await this.revokeCredentials(tx, id, now);
-      return this.toProfileRecord(
+      await revokeUserCredentials(tx, id, now);
+      return toProfileRecord(
         await tx.user.findUniqueOrThrow({
           where: { id },
           include: { profile: true },
@@ -338,73 +424,44 @@ export class PrismaUserRepository implements UserRepository {
     });
     if (!canRemoveAdministratorAccess(user, count)) throw new LastAdminError();
   }
+}
 
-  private async revokeCredentials(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    now: Date,
-    preserveSessionId?: string,
-  ): Promise<void> {
-    await tx.authSession.updateMany({
-      where: {
-        userId,
-        revokedAt: null,
-        ...(preserveSessionId ? { id: { not: preserveSessionId } } : {}),
-      },
-      data: { revokedAt: now },
-    });
-    await tx.identityMail.updateMany({
-      where: { sentAt: null, action: { is: { userId } } },
-      data: {
-        text: '',
-        expiresAt: now,
-        lockedUntil: null,
-        lastError: 'ACCOUNT_ACTION_UNAVAILABLE',
-      },
-    });
-    await tx.accountAction.updateMany({
-      where: { userId, consumedAt: null },
-      data: { consumedAt: now },
-    });
-  }
+function toProfileRecord(user: UserWithProfile): UserProfileRecord {
+  return {
+    user: toDomainUser(user),
+    avatarUrl: user.profile?.avatarUrl ?? null,
+    profileUpdatedAt: user.profile?.updatedAt ?? null,
+  };
+}
 
-  private toProfileRecord(user: UserWithProfile): UserProfileRecord {
-    return {
-      user: this.toDomainUser(user),
-      avatarUrl: user.profile?.avatarUrl ?? null,
-      profileUpdatedAt: user.profile?.updatedAt ?? null,
-    };
+function toDomainUser(user: PrismaUser): User {
+  if (user.status !== 'ACTIVE' && user.status !== 'LOCKED') {
+    throw new Error(`Unsupported persisted user status: ${user.status}`);
   }
+  if (!isUserRole(user.role)) {
+    throw new Error(`Unsupported persisted user role: ${user.role}`);
+  }
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    emailNormalized: user.emailNormalized,
+    passwordHash: user.passwordHash,
+    phoneNumber: user.phoneNumber,
+    status: user.status,
+    role: user.role,
+    emailVerifiedAt: user.emailVerifiedAt,
+    authVersion: user.authVersion,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    deletedAt: user.deletedAt,
+  };
+}
 
-  private toDomainUser(user: PrismaUser): User {
-    if (user.status !== 'ACTIVE' && user.status !== 'LOCKED') {
-      throw new Error(`Unsupported persisted user status: ${user.status}`);
-    }
-    if (!isUserRole(user.role)) {
-      throw new Error(`Unsupported persisted user role: ${user.role}`);
-    }
-    return {
-      id: user.id,
-      fullName: user.fullName,
-      emailNormalized: user.emailNormalized,
-      passwordHash: user.passwordHash,
-      phoneNumber: user.phoneNumber,
-      status: user.status,
-      role: user.role,
-      emailVerifiedAt: user.emailVerifiedAt,
-      authVersion: user.authVersion,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      deletedAt: user.deletedAt,
-    };
-  }
-
-  private isUniqueConstraintError(error: unknown): boolean {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2002'
-    );
-  }
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2002'
+  );
 }

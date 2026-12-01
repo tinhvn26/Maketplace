@@ -20,6 +20,7 @@ import {
   AdminRequiredError,
   LastAdminError,
 } from '../../domain/errors/users.errors.js';
+import { EmailAlreadyExistsError } from '../../domain/errors/auth.errors.js';
 import { PrismaUserRepository } from './prisma-user.repository.js';
 import { bootstrapAdmin } from '../../presentation/cli/bootstrap-admin.js';
 
@@ -769,5 +770,137 @@ describe('PrismaUserRepository account security transactions', () => {
         where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
       }),
     ).toBe(1);
+  });
+
+  describe('UserStore', () => {
+    const byId = (id: string) => ({ userId: id });
+
+    it('rejects save with a stale authVersion and leaves the row untouched', async () => {
+      await expect(
+        repository.transaction(byId(user.id), (store) =>
+          store.save({ ...user, fullName: 'Changed', authVersion: 6 }, 5),
+        ),
+      ).rejects.toBeInstanceOf(AccountChangedError);
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+      });
+      expect(row.fullName).toBe('Customer');
+      expect(row.authVersion).toBe(0);
+    });
+
+    it('maps a duplicate email on save to EmailAlreadyExistsError', async () => {
+      const other = await createUser();
+      await expect(
+        repository.transaction(byId(user.id), (store) =>
+          store.save({ ...user, emailNormalized: other.emailNormalized }, 0),
+        ),
+      ).rejects.toBeInstanceOf(EmailAlreadyExistsError);
+    });
+
+    it('writes the given updatedAt and authVersion', async () => {
+      const given = new Date('2030-01-02T03:04:05.000Z');
+      await repository.transaction(byId(user.id), (store) =>
+        store.save(
+          { ...user, fullName: 'Renamed', authVersion: 3, updatedAt: given },
+          0,
+        ),
+      );
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+      });
+      expect(row.updatedAt).toEqual(given);
+      expect(row.authVersion).toBe(3);
+      expect(row.fullName).toBe('Renamed');
+    });
+
+    it('retainSession only moves a live session', async () => {
+      const now = new Date();
+      const live = await createSession(user.id);
+      const revoked = await createSession(user.id);
+      await prisma.authSession.update({
+        where: { id: revoked.id },
+        data: { revokedAt: now },
+      });
+      const expired = await createSession(user.id);
+      await prisma.authSession.update({
+        where: { id: expired.id },
+        data: { expiresAt: new Date(now.getTime() - 1000) },
+      });
+      const move = (sessionId: string) =>
+        repository.transaction(byId(user.id), (store) =>
+          store.retainSession({
+            sessionId,
+            userId: user.id,
+            expectedAuthVersion: 0,
+            nextAuthVersion: 1,
+            now,
+          }),
+        );
+      expect(await move(revoked.id)).toBe(false);
+      expect(await move(expired.id)).toBe(false);
+      expect(await move(live.id)).toBe(true);
+      expect(
+        (await prisma.authSession.findUniqueOrThrow({ where: { id: live.id } }))
+          .authVersion,
+      ).toBe(1);
+    });
+
+    it('revokeCredentials spares the kept session and retires mail and actions', async () => {
+      const keep = await createSession(user.id);
+      const action = await prisma.accountAction.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          purpose: 'PASSWORD_RESET',
+          emailNormalized: user.emailNormalized,
+          authVersion: 0,
+          tokenHash: randomUUID(),
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const mail = await prisma.identityMail.create({
+        data: {
+          id: randomUUID(),
+          actionId: action.id,
+          to: user.emailNormalized,
+          subject: 's',
+          text: 'secret',
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const now = new Date();
+      await repository.transaction(byId(user.id), (store) =>
+        store.revokeCredentials(user.id, now, keep.id),
+      );
+      const sessions = await prisma.authSession.findMany({
+        where: { userId: user.id },
+      });
+      expect(
+        sessions.filter((s) => s.revokedAt === null).map((s) => s.id),
+      ).toEqual([keep.id]);
+      const retired = await prisma.identityMail.findUniqueOrThrow({
+        where: { id: mail.id },
+      });
+      expect(retired.lastError).toBe('ACCOUNT_ACTION_UNAVAILABLE');
+      expect(retired.text).toBe('');
+      expect(
+        (await prisma.accountAction.findUniqueOrThrow({ where: { id: action.id } }))
+          .consumedAt,
+      ).toEqual(now);
+    });
+
+    it('rolls back earlier saves when work throws', async () => {
+      await expect(
+        repository.transaction(byId(user.id), async (store) => {
+          await store.save({ ...user, fullName: 'Temp', authVersion: 1 }, 0);
+          throw new Error('boom');
+        }),
+      ).rejects.toThrow('boom');
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+      });
+      expect(row.fullName).toBe('Customer');
+      expect(row.authVersion).toBe(0);
+    });
   });
 });

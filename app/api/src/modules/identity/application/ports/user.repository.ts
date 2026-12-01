@@ -1,11 +1,8 @@
-import type { User } from '../../domain/entities/user.js';
+import type { CredentialSnapshot, User } from '../../domain/entities/user.js';
 import type { UserRole } from '../../domain/types/user-role.type.js';
 import type { UserStatus } from '../../domain/types/user-status.type.js';
 import type { UpdateProfileInput } from '../users/update-profile.input.js';
-import type {
-  UserProfileDetails,
-  UserProfileRecord,
-} from '../users/user-profile.record.js';
+import type { UserProfileDetails, UserProfileRecord } from '../users/user-profile.record.js';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 
@@ -17,15 +14,29 @@ export interface UserListQuery {
   status?: UserStatus;
 }
 
-export interface CredentialSnapshot {
-  expectedPasswordHash: string;
-  expectedAuthVersion: number;
-}
+export type { CredentialSnapshot };
 
 export type AdminUserChange =
   | { status: UserStatus; role?: never; deleted?: never }
   | { role: UserRole; status?: never; deleted?: never }
   | { deleted: true; status?: never; role?: never };
+
+export type UserLock = { userId: string } | { emailNormalized: string };
+
+export interface UserStore {
+  findById(id: string): Promise<User | null>;
+  findByEmail(emailNormalized: string): Promise<User | null>;
+  findProfileById(id: string): Promise<UserProfileRecord | null>;
+  countActiveAdministrators(): Promise<number>;
+  save(user: User, expectedAuthVersion: number): Promise<void>;
+  saveAvatar(userId: string, avatarUrl: string | null): Promise<void>;
+  retainSession(input: {sessionId: string; userId: string; expectedAuthVersion: number; nextAuthVersion: number; now: Date;}): Promise<boolean>;
+  revokeCredentials(userId: string, now: Date, preserveSessionId?: string): Promise<void>;
+}
+
+export interface UserTransactions {
+  transaction<T>(lock: UserLock, work: (store: UserStore) => Promise<T>): Promise<T>;
+}
 
 export interface UserReader {
   findById(id: string): Promise<User | null>;
@@ -33,7 +44,6 @@ export interface UserReader {
 }
 
 export interface AuthUserRepository extends Pick<UserReader, 'findByEmail'> {
-  /** Account and profile must be created in one transaction. */
   create(user: User, profile: UserProfileDetails): Promise<UserProfileRecord>;
 }
 
@@ -41,41 +51,16 @@ export interface UserProfileReader {
   findProfileById(id: string): Promise<UserProfileRecord | null>;
 }
 
-export interface UserProfileRepository extends UserReader, UserProfileReader {
-  /** Updates only an active, nondeleted user; returns null otherwise. */
-  updateProfile(
-    id: string,
-    changes: UpdateProfileInput,
-  ): Promise<UserProfileRecord | null>;
-  /** Verify the snapshot and revoke every session atomically with the change. */
-  changePassword(
-    id: string,
-    change: CredentialSnapshot & { passwordHash: string },
-  ): Promise<void>;
-  /** Changes email atomically, preserving only the requesting active session. */
-  changeEmail(
-    id: string,
-    change: CredentialSnapshot & { emailNormalized: string; sessionId: string },
-  ): Promise<void>;
+export interface UserProfileRepository extends UserReader, UserProfileReader, UserTransactions {
+  updateProfile(id: string, changes: UpdateProfileInput): Promise<UserProfileRecord | null>;
+  changePassword(id: string, change: CredentialSnapshot & { passwordHash: string }): Promise<void>;
+  changeEmail(id: string, change: CredentialSnapshot & { emailNormalized: string; sessionId: string }): Promise<void>;
   deleteOwnAccount(id: string, snapshot: CredentialSnapshot): Promise<void>;
 }
 
-export interface AdminUserRepository extends UserProfileReader {
-  list(
-    query: UserListQuery,
-  ): Promise<{ users: UserProfileRecord[]; total: number }>;
-  /** Rechecks actor privileges and preserves at least one active administrator. */
-  adminUpdate(
-    actorId: string,
-    id: string,
-    change: AdminUserChange,
-  ): Promise<UserProfileRecord>;
+export interface AdminUserRepository extends UserProfileReader, UserTransactions {
+  list(query: UserListQuery): Promise<{ users: UserProfileRecord[]; total: number }>;
+  adminUpdate(actorId: string, id: string, change: AdminUserChange): Promise<UserProfileRecord>;
 }
 
-/** Aggregate contract for persistence adapters; consumers depend on narrower ports. */
-export interface UserRepository
-  extends
-    UserReader,
-    AuthUserRepository,
-    UserProfileRepository,
-    AdminUserRepository {}
+export interface UserRepository extends UserReader, AuthUserRepository, UserProfileRepository, AdminUserRepository {}
