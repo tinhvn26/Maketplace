@@ -12,12 +12,8 @@ import type {
   MailMessage,
 } from '../../application/ports/identity-mailer.js';
 
-/** Options for MailModule. The persisted outbox worker owns retries, so the Mailer tries once. */
-export function identityMailOptions(
-  config: ConfigType<typeof identityMailConfig>,
-): MailModuleOptions {
+export function identityMailOptions(config: ConfigType<typeof identityMailConfig>): MailModuleOptions {
   return {
-    // Outbox mode never sends (see send()), but MailModule always needs a transport.
     transport:
       config.mode === 'smtp'
         ? new SmtpTransport({

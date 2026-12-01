@@ -16,9 +16,7 @@ export interface UserProfileResult {
   updatedAt: Date;
 }
 
-export function toUserProfileResult(
-  record: UserProfileRecord,
-): UserProfileResult {
+export function toUserProfileResult(record: UserProfileRecord): UserProfileResult {
   const { user, avatarUrl, profileUpdatedAt } = record;
   const userUpdatedAt = user.updatedAt;
   return {

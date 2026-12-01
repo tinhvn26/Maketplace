@@ -25,7 +25,6 @@ import {
   type UserProfileResult,
 } from './user-profile.result.js';
 
-/** Coordinates owner account changes; repositories recheck and commit security changes atomically. */
 export class UsersService {
   constructor(
     private readonly userRepository: UserProfileRepository,
@@ -42,10 +41,7 @@ export class UsersService {
     return toUserProfileResult(profile);
   }
 
-  async updateProfile(
-    userId: string,
-    input: UpdateProfileInput,
-  ): Promise<UserProfileResult> {
+  async updateProfile(userId: string, input: UpdateProfileInput): Promise<UserProfileResult> {
     if (
       input.fullName === undefined &&
       input.phoneNumber === undefined &&
@@ -89,19 +85,13 @@ export class UsersService {
     return toUserProfileResult(user);
   }
 
-  async changePassword(
-    userId: string,
-    input: { currentPassword: string; newPassword: string },
-  ): Promise<void> {
+  async changePassword(userId: string, input: { currentPassword: string; newPassword: string }): Promise<void> {
     if (!isValidPassword(input.newPassword)) {
       throw new InvalidAccountInputError(
         'Mật khẩu mới phải có từ 8 đến 128 ký tự',
       );
     }
-    const user = await this.verifyCurrentPassword(
-      userId,
-      input.currentPassword,
-    );
+    const user = await this.verifyCurrentPassword(userId, input.currentPassword);
     if (input.currentPassword === input.newPassword) {
       throw new InvalidAccountInputError(
         'Mật khẩu mới phải khác mật khẩu hiện tại',
@@ -115,14 +105,8 @@ export class UsersService {
     });
   }
 
-  async changeEmail(
-    userId: string,
-    input: { currentPassword: string; newEmail: string; sessionId: string },
-  ): Promise<void> {
-    const user = await this.verifyCurrentPassword(
-      userId,
-      input.currentPassword,
-    );
+  async changeEmail(userId: string, input: { currentPassword: string; newEmail: string; sessionId: string }): Promise<void> {
+    const user = await this.verifyCurrentPassword(userId, input.currentPassword);
     const emailNormalized =
       typeof input.newEmail === 'string'
         ? input.newEmail.trim().toLowerCase()

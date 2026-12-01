@@ -18,11 +18,7 @@ export class JwtTokenIssuer implements TokenIssuer {
     private readonly config: ConfigType<typeof authConfig>,
   ) {}
 
-  async issue(
-    userId: string,
-    sessionId: string,
-    refreshExpiresAt: Date,
-  ): Promise<AuthTokens> {
+  async issue(userId: string, sessionId: string, refreshExpiresAt: Date): Promise<AuthTokens> {
     const now = Math.floor(Date.now() / 1000);
     const refreshExpiry = Math.floor(refreshExpiresAt.getTime() / 1000);
     const accessExpiry = Math.min(

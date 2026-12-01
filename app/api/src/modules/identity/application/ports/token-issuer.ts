@@ -8,11 +8,7 @@ export interface TokenSubject {
 }
 
 export interface TokenIssuer {
-  issue(
-    userId: string,
-    sessionId: string,
-    refreshExpiresAt: Date,
-  ): Promise<AuthTokens>;
+  issue(userId: string, sessionId: string, refreshExpiresAt: Date): Promise<AuthTokens>;
   verifyAccessToken(token: string): Promise<TokenSubject | null>;
   verifyRefreshToken(token: string): Promise<TokenSubject | null>;
 }

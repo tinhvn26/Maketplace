@@ -13,6 +13,5 @@ export interface RateLimitBucket {
 }
 
 export interface RateLimitStore {
-  /** Atomically starts or increments a fixed window, capped at limit + 1. */
   consume(input: ConsumeRateLimitInput): Promise<RateLimitBucket>;
 }

@@ -15,7 +15,6 @@ const commonOptions = {
   maxmem: 32 * 1024 * 1024,
 } as const;
 const currentOptions = { ...commonOptions, p: 5 };
-// Existing hashes used Node's original defaults and the hex salt as text.
 const legacyOptions = { ...commonOptions, p: 1 };
 const currentPattern = /^scrypt:v2:16384:8:5:([a-f0-9]{32}):([a-f0-9]{128})$/;
 const legacyPattern = /^scrypt:([a-f0-9]{32}):([a-f0-9]{128})$/;
@@ -50,8 +49,6 @@ export class ScryptPasswordHasher implements PasswordHasher {
       return false;
     }
 
-    // Only known, bounded configurations are accepted. Stored parameters never
-    // control memory or CPU usage, even if the hash string is malformed.
     const current = currentPattern.exec(passwordHash);
     const legacy = current ? null : legacyPattern.exec(passwordHash);
     const match = current ?? legacy;

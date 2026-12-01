@@ -14,9 +14,6 @@ export class PrismaSessionRepository implements SessionRepository {
 
   async createIfActive(session: AuthSession): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      // Acquire the write before inserting, and reject credentials verified
-      // against an earlier password or account status. Raw SQL preserves the
-      // profile's updatedAt instead of invoking Prisma's @updatedAt behavior.
       const matched = await tx.$executeRaw`
         UPDATE "User" SET "authVersion" = "authVersion"
         WHERE "id" = ${session.userId}
@@ -31,11 +28,7 @@ export class PrismaSessionRepository implements SessionRepository {
     });
   }
 
-  async findActive(
-    sessionId: string,
-    userId: string,
-    now: Date,
-  ): Promise<ActiveSession | null> {
+  async findActive(sessionId: string, userId: string, now: Date): Promise<ActiveSession | null> {
     const result = await this.prisma.authSession.findFirst({
       where: {
         id: sessionId,
@@ -54,13 +47,7 @@ export class PrismaSessionRepository implements SessionRepository {
     return { session, role: user.role };
   }
 
-  async rotateRefreshToken(
-    sessionId: string,
-    userId: string,
-    expectedHash: string,
-    newHash: string,
-    now: Date,
-  ): Promise<boolean> {
+  async rotateRefreshToken(sessionId: string, userId: string, expectedHash: string, newHash: string, now: Date): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const session = await tx.authSession.findFirst({
         where: { id: sessionId, userId },
@@ -86,8 +73,6 @@ export class PrismaSessionRepository implements SessionRepository {
       });
       if (rotated.count === 1) return true;
 
-      // Only callers with a verified signed refresh token reach this method.
-      // A losing concurrent refresh is a replay too; revoke the entire session.
       await tx.authSession.updateMany({
         where: { id: sessionId, userId, revokedAt: null },
         data: { revokedAt: now },

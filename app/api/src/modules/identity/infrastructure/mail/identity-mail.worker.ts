@@ -28,7 +28,6 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
     if (this.config.mode !== 'smtp') return;
     this.timer = setInterval(() => {
       void this.flush().catch(() => {
-        // Never log message bodies, reset tokens, SMTP credentials or recipients.
         this.logger.error('Identity email worker could not process its queue');
       });
     }, 5_000);
@@ -89,8 +88,6 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
       });
       if (claimed.count !== 1) continue;
 
-      // Never send a body captured in the batch snapshot. Re-read both the lease
-      // and its action/account immediately before starting external delivery.
       const message = await this.prisma.identityMail.findUnique({
         where: { id: candidate.id },
         include: { action: { include: { user: true } } },
@@ -103,8 +100,6 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
       }
       const checkedAt = new Date();
       if (message.lockedUntil.getTime() <= checkedAt.getTime()) {
-        // A process pause can outlive its lease. Release only our stale lease;
-        // the still-valid action can be retried by a later flush.
         await this.prisma.identityMail.updateMany({
           where: { id: candidate.id, lockedUntil },
           data: { lockedUntil: null },
@@ -130,8 +125,6 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       try {
-        // Invalidation after this final check cannot recall SMTP already in
-        // flight. Delivery remains at least once; no DB transaction spans SMTP.
         await this.mailer.send({
           to: message.to,
           subject: message.subject,

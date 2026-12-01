@@ -64,11 +64,7 @@ export class AccountActionsService {
     await this.actions.verifyEmail(this.hashToken(token), new Date());
   }
 
-  async resetPassword(
-    email: string,
-    otp: string,
-    newPassword: string,
-  ): Promise<void> {
+  async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
     if (typeof otp !== 'string' || !/^[0-9]{6}$/.test(otp)) {
       throw new InvalidAccountActionError();
     }
@@ -76,18 +72,10 @@ export class AccountActionsService {
       throw new InvalidAccountPasswordError();
     }
     const emailNormalized = this.normalizeEmail(email);
-    // Reserve an attempt in storage before checking the code, including when
-    // several requests arrive concurrently or from different IP addresses.
-    const challenge = await this.actions.claimPasswordResetAttempt(
-      emailNormalized,
-      new Date(),
-    );
+    const challenge = await this.actions.claimPasswordResetAttempt(emailNormalized, new Date());
     if (!challenge) throw new InvalidAccountActionError();
     const expectedHash = Buffer.from(challenge.tokenHash, 'hex');
-    const suppliedHash = Buffer.from(
-      this.hashResetOtp(challenge.id, emailNormalized, otp),
-      'hex',
-    );
+    const suppliedHash = Buffer.from(this.hashResetOtp(challenge.id, emailNormalized, otp), 'hex');
     if (
       expectedHash.length !== suppliedHash.length ||
       !timingSafeEqual(expectedHash, suppliedHash)
@@ -95,27 +83,17 @@ export class AccountActionsService {
       throw new InvalidAccountActionError();
     }
     const passwordHash = await this.passwords.hash(newPassword);
-    // Rechecks token expiration and credential version after the expensive hash.
-    await this.actions.resetPassword(
-      challenge.tokenHash,
-      passwordHash,
-      new Date(),
-    );
+    await this.actions.resetPassword(challenge.tokenHash, passwordHash, new Date());
   }
 
-  async requestEmailChange(
-    userId: string,
-    newEmail: string,
-    currentPassword: string,
-  ): Promise<void> {
+  async requestEmailChange(userId: string, newEmail: string, currentPassword: string): Promise<void> {
     const user = await this.users.findById(userId);
     if (!this.isAvailable(user)) throw new UserUnavailableError();
     if (!(await this.passwords.verify(currentPassword, user.passwordHash))) {
       throw new IncorrectAccountPasswordError();
     }
 
-    const emailNormalized =
-      typeof newEmail === 'string' ? this.normalizeEmail(newEmail) : '';
+    const emailNormalized = typeof newEmail === 'string' ? this.normalizeEmail(newEmail) : '';
     if (
       !isValidEmail(emailNormalized) ||
       emailNormalized === user.emailNormalized
@@ -132,11 +110,7 @@ export class AccountActionsService {
     await this.actions.changeEmail(this.hashToken(token), new Date());
   }
 
-  private async queue(
-    user: User,
-    purpose: AccountActionPurpose,
-    emailNormalized: string,
-  ): Promise<void> {
+  private async queue(user: User, purpose: AccountActionPurpose, emailNormalized: string): Promise<void> {
     const id = randomUUID();
     const token =
       purpose === 'RESET_PASSWORD'
@@ -167,7 +141,6 @@ export class AccountActionsService {
   }
 
   private hashResetOtp(id: string, email: string, otp: string): string {
-    // Bind the small code space to a secret, a particular issuance and account.
     return createHmac('sha256', this.options.resetOtpSecret)
       .update(
         JSON.stringify(['marketplate:password-reset:otp:v1', id, email, otp]),

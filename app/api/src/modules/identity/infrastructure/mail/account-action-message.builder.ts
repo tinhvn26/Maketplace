@@ -7,11 +7,7 @@ import type {
 export class PlainTextAccountActionMessageBuilder implements AccountActionMessageBuilder {
   constructor(private readonly publicAppUrl?: string) {}
 
-  build({
-    purpose,
-    token,
-    expiresInMinutes,
-  }: AccountActionMessageInput): AccountActionMessage {
+  build({purpose, token, expiresInMinutes}: AccountActionMessageInput): AccountActionMessage {
     const details = {
       VERIFY_EMAIL: {
         subject: 'Xác minh email Marketplate',

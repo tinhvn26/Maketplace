@@ -19,23 +19,10 @@ export interface ActiveSession {
 }
 
 export interface SessionRepository {
-  /** Creates only while the user is active and authVersion still matches. */
   createIfActive(session: AuthSession): Promise<boolean>;
-  findActive(
-    sessionId: string,
-    userId: string,
-    now: Date,
-  ): Promise<ActiveSession | null>;
-  /** Atomically rotates a token. Reuse of an old signed token revokes the session. */
-  rotateRefreshToken(
-    sessionId: string,
-    userId: string,
-    expectedHash: string,
-    newHash: string,
-    now: Date,
-  ): Promise<boolean>;
+  findActive(sessionId: string, userId: string, now: Date): Promise<ActiveSession | null>;
+  rotateRefreshToken(sessionId: string, userId: string, expectedHash: string, newHash: string, now: Date): Promise<boolean>;
   revoke(sessionId: string, userId: string, now: Date): Promise<void>;
-  /** Increments authVersion and revokes all existing sessions atomically. */
   revokeAll(userId: string, now: Date): Promise<void>;
   listActive(userId: string, now: Date): Promise<AuthSession[]>;
 }
