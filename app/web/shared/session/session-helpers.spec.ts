@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { expiresWithin, tokenExp } from "./jwt";
-import { safeNext } from "./safe-next";
-import { errorMessage, type ApiFailure } from "./errors";
+import { safeNext } from "@/shared/lib/safe-next";
+import { errorMessage, type ApiFailure } from "@/shared/api/errors";
 import { createRefresher, type RefreshResult } from "./refresh";
-import { sessionCookies } from "./session-cookies";
+import { sessionCookies } from "./cookies";
 
 const jwt = (payload: object) => `h.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.s`;
 const failure = (status: number, extra: Partial<ApiFailure> = {}): ApiFailure => ({
@@ -11,6 +11,7 @@ const failure = (status: number, extra: Partial<ApiFailure> = {}): ApiFailure =>
   status,
   validation: null,
   retryAfter: null,
+  code: null,
   ...extra,
 });
 

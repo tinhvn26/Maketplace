@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${url}`);
   },
 }));
-vi.mock("./api", () => ({ api: apiMock }));
+vi.mock("@/shared/api/client", () => ({ api: apiMock }));
 
 const { requireMe } = await import("./session");
 
@@ -25,14 +25,14 @@ describe("requireMe", () => {
   });
 
   it("ends the session only on 401 or a missing cookie", async () => {
-    apiMock.mockResolvedValue({ ok: false, status: 401, validation: null, retryAfter: null });
+    apiMock.mockResolvedValue({ ok: false, status: 401, validation: null, retryAfter: null, code: null });
     await expect(requireMe("/account/security")).rejects.toThrow("redirect:/session-expired?next=%2Faccount%2Fsecurity");
     hasCookie.value = false;
     await expect(requireMe("/account")).rejects.toThrow("redirect:/session-expired");
   });
 
   it.each([0, 429, 500])("keeps the session when the API answers %i", async (status) => {
-    apiMock.mockResolvedValue({ ok: false, status, validation: null, retryAfter: null });
+    apiMock.mockResolvedValue({ ok: false, status, validation: null, retryAfter: null, code: null });
     await expect(requireMe("/account")).rejects.toThrow(`status ${status}`);
   });
 });

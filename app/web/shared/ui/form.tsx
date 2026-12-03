@@ -2,7 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 import { Alert, Button, type ButtonTone } from "./ui";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@/shared/lib/form-state";
 
 export function SubmitButton({ children, tone, className = "w-full" }: { children: string; tone?: ButtonTone; className?: string }) {
   const { pending } = useFormStatus();

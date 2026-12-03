@@ -5,6 +5,8 @@ export interface ApiFailure {
   /** Validation messages from the API DTOs (already Vietnamese); null for single business errors. */
   validation: string[] | null;
   retryAfter: number | null;
+  /** Business error code from the API body (e.g. ORDER_PRICE_CHANGED); null when absent. */
+  code: string | null;
 }
 
 export type ErrorContext = "login" | "register" | "currentPassword" | "otp" | "token" | "email" | "generic";

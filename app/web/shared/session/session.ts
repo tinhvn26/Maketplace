@@ -2,9 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, type ApiResult } from "./api";
+import { api, type ApiResult } from "@/shared/api/client";
 import type { TokenPair } from "./refresh";
-import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from "./session-cookies";
+import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from "./cookies";
 
 export interface Me {
   id: string;

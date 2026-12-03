@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import type { ApiFailure } from "./errors";
-import { ACCESS_COOKIE } from "./session-cookies";
+import { ACCESS_COOKIE } from "@/shared/session/cookies";
 
 const API_URL = (process.env.API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -30,7 +30,7 @@ export async function callApi<T = undefined>(path: string, options: CallOptions 
       cache: "no-store",
     });
   } catch {
-    return { ok: false, status: 0, validation: null, retryAfter: null };
+    return { ok: false, status: 0, validation: null, retryAfter: null, code: null };
   }
 
   const text = await response.text();
@@ -42,13 +42,14 @@ export async function callApi<T = undefined>(path: string, options: CallOptions 
   }
   if (response.ok) return { ok: true, status: response.status, data: json as T };
 
-  const message = (json as { message?: unknown } | undefined)?.message;
+  const { message, code } = (json ?? {}) as { message?: unknown; code?: unknown };
   const retryAfter = Number(response.headers.get("retry-after"));
   return {
     ok: false,
     status: response.status,
     validation: Array.isArray(message) ? message.map(String) : null,
     retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
+    code: typeof code === "string" ? code : null,
   };
 }
 
