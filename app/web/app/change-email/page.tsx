@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TokenConfirm } from "@/components/token-confirm";
-import { Alert, Card } from "@/components/ui";
-import { confirmEmailChange } from "@/lib/actions/auth";
+import { TokenConfirm } from "@/features/auth/components/token-confirm";
+import { Alert, Card } from "@/shared/ui/ui";
+import { confirmEmailChange } from "@/features/auth/actions";
 
 export const metadata: Metadata = { title: "Xác nhận đổi email" };
 

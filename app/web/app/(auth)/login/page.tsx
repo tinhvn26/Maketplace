@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, Card } from "@/components/ui";
-import { safeNext } from "@/lib/safe-next";
-import { LoginForm } from "./login-form";
+import { Suspense } from "react";
+import { Alert, Card } from "@/shared/ui/ui";
+import { safeNext } from "@/shared/lib/safe-next";
+import { DemoLogin } from "@/features/auth/components/demo-login";
+import { LoginForm } from "@/features/auth/components/login-form";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
@@ -13,26 +15,42 @@ const notices: Record<string, string> = {
   expired: "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.",
 };
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const params = await searchParams;
-  const notice = Object.keys(notices).find((key) => params[key] === "1");
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <Card title="Đăng nhập" description="Chào mừng bạn quay lại Marketplate.">
-      <div className="space-y-4">
-        {notice && <Alert tone="success">{notices[notice]}</Alert>}
-        <LoginForm next={safeNext(params.next)} />
-        <div className="flex justify-between text-sm">
-          <Link href="/forgot-password" className="text-brand hover:underline">
-            Quên mật khẩu?
-          </Link>
-          <span className="text-zinc-600">
-            Chưa có tài khoản?{" "}
-            <Link href="/register" className="font-medium text-brand hover:underline">
-              Đăng ký
-            </Link>
-          </span>
-        </div>
-      </div>
+      <Suspense fallback={<div className="h-64" aria-busy="true" />}>
+        <LoginContent searchParams={searchParams} />
+      </Suspense>
     </Card>
+  );
+}
+
+async function LoginContent({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const params = await searchParams;
+  const notice = Object.keys(notices).find((key) => params[key] === "1");
+  const next = safeNext(params.next);
+  const demo = process.env.DEMO_MODE === "true";
+  return (
+    <div className="space-y-4">
+      {notice && <Alert tone="success">{notices[notice]}</Alert>}
+      {demo && (
+        <>
+          <DemoLogin next={safeNext(params.next, "/")} />
+          <p className="flex items-center gap-3 text-xs text-zinc-500 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">hoặc đăng nhập bằng email</p>
+        </>
+      )}
+      <LoginForm next={next} />
+      <div className="flex justify-between text-sm">
+        <Link href="/forgot-password" className="text-brand hover:underline">
+          Quên mật khẩu?
+        </Link>
+        <span className="text-zinc-600">
+          Chưa có tài khoản?{" "}
+          <Link href="/register" className="font-medium text-brand hover:underline">
+            Đăng ký
+          </Link>
+        </span>
+      </div>
+    </div>
   );
 }

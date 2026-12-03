@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { callApi } from "@/lib/api";
-import { expiresWithin } from "@/lib/jwt";
-import { createRefresher, type TokenPair } from "@/lib/refresh";
-import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from "@/lib/session-cookies";
+import { callApi } from "@/shared/api/client";
+import { expiresWithin } from "@/shared/session/jwt";
+import { createRefresher, type TokenPair } from "@/shared/session/refresh";
+import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from "@/shared/session/cookies";
 
 const refreshTokens = createRefresher(async (refreshToken, forwardedFor) => {
   const result = await callApi<TokenPair>("/auth/refresh", {
@@ -14,7 +14,7 @@ const refreshTokens = createRefresher(async (refreshToken, forwardedFor) => {
   return result.status === 400 || result.status === 401 ? { kind: "invalid" } : { kind: "unavailable" };
 });
 
-const SIGNED_IN_ONLY = /^\/account(\/|$)/;
+const SIGNED_IN_ONLY = /^\/(account|checkout)(\/|$)/;
 const GUESTS_ONLY = new Set(["/login", "/register"]);
 
 export async function proxy(request: NextRequest) {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Alert, Avatar, Card } from "@/components/ui";
-import { requireMe } from "@/lib/session";
-import { ProfileForm, VerifyEmailBanner } from "./profile-forms";
+import { Alert, Avatar, Card } from "@/shared/ui/ui";
+import { requireMe } from "@/shared/session/session";
+import { ProfileForm, VerifyEmailBanner } from "@/features/account/components/profile-forms";
 
 export const metadata: Metadata = { title: "Hồ sơ của tôi" };
 

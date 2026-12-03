@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext } from "@/lib/safe-next";
-import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/session-cookies";
+import { safeNext } from "@/shared/lib/safe-next";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/shared/session/cookies";
 
 /** Drops cookies of a session the API no longer accepts (revoked elsewhere), then asks the user to sign in again. */
 export function GET(request: NextRequest) {

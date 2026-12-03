@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ResendVerificationForm } from "@/components/resend-verification-form";
-import { TokenConfirm } from "@/components/token-confirm";
-import { Alert, Card } from "@/components/ui";
-import { confirmEmailVerification } from "@/lib/actions/auth";
+import { ResendVerificationForm } from "@/features/auth/components/resend-verification-form";
+import { TokenConfirm } from "@/features/auth/components/token-confirm";
+import { Alert, Card } from "@/shared/ui/ui";
+import { confirmEmailVerification } from "@/features/auth/actions";
 
 export const metadata: Metadata = { title: "Xác minh email" };
 

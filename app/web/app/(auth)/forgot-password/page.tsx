@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui";
-import { RecoveryForm } from "./recovery-form";
+import { Card } from "@/shared/ui/ui";
+import { RecoveryForm } from "@/features/auth/components/recovery-form";
 
 export const metadata: Metadata = { title: "Quên mật khẩu" };
 

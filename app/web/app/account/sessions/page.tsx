@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import { Alert, Card } from "@/components/ui";
-import { SubmitButton } from "@/components/form";
-import { logoutEverywhere, revokeSession } from "@/lib/actions/account";
-import { api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
-import { requireMe } from "@/lib/session";
+import { Alert, Card } from "@/shared/ui/ui";
+import { SubmitButton } from "@/shared/ui/form";
+import { logoutEverywhere, revokeSession } from "@/features/account/actions";
+import { listMySessions } from "@/features/account/api";
+import { errorMessage } from "@/shared/api/errors";
+import { requireMe } from "@/shared/session/session";
 
 export const metadata: Metadata = { title: "Thiết bị đăng nhập" };
-
-interface AuthSession {
-  id: string;
-  createdAt: string;
-  lastUsedAt: string;
-  expiresAt: string;
-  current: boolean;
-}
 
 const formatTime = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "short",
@@ -24,7 +16,7 @@ const formatTime = new Intl.DateTimeFormat("vi-VN", {
 
 export default async function SessionsPage() {
   await requireMe("/account/sessions");
-  const result = await api<AuthSession[]>("/auth/sessions");
+  const result = await listMySessions();
   return (
     <Card title="Thiết bị đăng nhập" description="Các phiên đăng nhập đang hoạt động. Đăng xuất phiên bạn không nhận ra.">
       {!result.ok ? (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui";
-import { requireMe } from "@/lib/session";
-import { ChangeEmailForm, ChangePasswordForm, DeleteAccount } from "./security-forms";
+import { Card } from "@/shared/ui/ui";
+import { requireMe } from "@/shared/session/session";
+import { ChangeEmailForm, ChangePasswordForm, DeleteAccount } from "@/features/account/components/security-forms";
 
 export const metadata: Metadata = { title: "Bảo mật" };
 

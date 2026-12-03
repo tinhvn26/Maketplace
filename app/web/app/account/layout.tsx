@@ -1,6 +1,6 @@
-import { Avatar } from "@/components/ui";
-import { requireMe } from "@/lib/session";
-import { AccountNav } from "./account-nav";
+import { Avatar } from "@/shared/ui/ui";
+import { requireMe } from "@/shared/session/session";
+import { AccountNav } from "@/features/account/components/account-nav";
 
 export default async function AccountLayout({ children }: LayoutProps<"/account">) {
   const me = await requireMe("/account");

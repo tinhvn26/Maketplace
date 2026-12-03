@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui";
-import { RegisterForm } from "./register-form";
+import { Card } from "@/shared/ui/ui";
+import { RegisterForm } from "@/features/auth/components/register-form";
 
 export const metadata: Metadata = { title: "Đăng ký" };
 
