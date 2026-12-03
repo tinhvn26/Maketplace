@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card } from "@/components/ui";
+import { Button, Card } from "@/shared/ui/ui";
 
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (

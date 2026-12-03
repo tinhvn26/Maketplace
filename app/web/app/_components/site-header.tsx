@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logout } from "@/lib/actions/account";
-import { getMe } from "@/lib/session";
-import { Avatar } from "./ui";
+import { logout } from "@/features/account/actions";
+import { getMe } from "@/shared/session/session";
+import { CartBadge } from "@/features/cart/components/cart-badge";
+import { SearchBox, SearchForm } from "@/features/catalog/components/search-box";
+import { Avatar } from "@/shared/ui/ui";
 
 export function SiteHeader() {
   return (
@@ -11,23 +13,17 @@ export function SiteHeader() {
         <Link href="/" className="text-2xl font-bold tracking-tight">
           Marketplate
         </Link>
-        <div className="ml-auto sm:order-last sm:ml-0">
+        <div className="ml-auto flex items-center gap-1 sm:order-last sm:ml-0">
+          <CartBadge />
           <Suspense fallback={<span className="block h-10 w-28" />}>
             <AccountArea />
           </Suspense>
         </div>
-        <form role="search" className="w-full sm:w-auto sm:flex-1" action="/">
-          <label htmlFor="site-search" className="sr-only">
-            Tìm kiếm sản phẩm
-          </label>
-          <input
-            id="site-search"
-            type="search"
-            disabled
-            placeholder="Tìm kiếm sản phẩm (sắp ra mắt)"
-            className="min-h-11 w-full rounded-md bg-white px-3 text-base text-zinc-900 placeholder:text-zinc-500 disabled:cursor-not-allowed"
-          />
-        </form>
+        <div className="w-full sm:w-auto sm:flex-1">
+          <Suspense fallback={<SearchForm />}>
+            <SearchBox />
+          </Suspense>
+        </div>
       </div>
     </header>
   );
@@ -58,6 +54,9 @@ async function AccountArea() {
       </summary>
       <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-md bg-white text-sm text-zinc-800 shadow-lg ring-1 ring-black/5">
         <p className="truncate border-b border-zinc-100 px-4 py-3 text-xs text-zinc-500">{me.email}</p>
+        <Link href="/account/orders" className="block px-4 py-3 hover:bg-zinc-50">
+          Đơn mua
+        </Link>
         <Link href="/account" className="block px-4 py-3 hover:bg-zinc-50">
           Tài khoản của tôi
         </Link>
