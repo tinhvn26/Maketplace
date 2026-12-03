@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import type { FormState } from "@/lib/form-state";
-import { FormMessage, SubmitButton } from "./form";
-import { buttonClass } from "./ui";
+import type { FormState } from "@/shared/lib/form-state";
+import { FormMessage, SubmitButton } from "@/shared/ui/form";
+import { buttonClass } from "@/shared/ui/ui";
 
 /**
  * Confirms a one-time email token only when the user presses the button:

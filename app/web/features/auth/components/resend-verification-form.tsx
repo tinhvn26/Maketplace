@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { requestEmailVerification } from "@/lib/actions/auth";
-import { FormMessage, SubmitButton } from "./form";
-import { Field, Input } from "./ui";
+import { requestEmailVerification } from "../actions";
+import { FormMessage, SubmitButton } from "@/shared/ui/form";
+import { Field, Input } from "@/shared/ui/ui";
 
 export function ResendVerificationForm() {
   const [state, action] = useActionState(requestEmailVerification, {});
