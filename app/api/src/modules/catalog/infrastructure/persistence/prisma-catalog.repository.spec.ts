@@ -394,6 +394,26 @@ describe('PrismaCatalogRepository with SQLite', () => {
     ).toBe(1);
   });
 
+  it('matches search words from their start, not inside other words', async () => {
+    const published = (id: string, fields: Partial<ProductSnapshot>) =>
+      repository.createProduct(
+        product(id, { status: 'PUBLISHED', publishedAt: now, variants: [variant(`${id}-v`)], ...fields }),
+        CONTEXT,
+      );
+    await published('shirt', { name: 'Áo thun basic', slug: 'ao-thun-basic', description: 'Vải cotton' });
+    await published('lamp', { name: 'Đèn bàn', slug: 'den-ban', description: 'Chiều cao 30cm, giao hàng nhanh' });
+    await published('jacket', { name: 'Windbreaker', slug: 'ao-khoac-gio' });
+    const ids = async (q: string) =>
+      (await repository.listPublishedProducts({ page: 1, limit: 20, q })).items.map((row) => row.id).sort();
+
+    expect(await ids('áo')).toEqual(['jacket', 'shirt']);
+    expect(await ids('thun')).toEqual(['shirt']);
+    expect(await ids('khoac')).toEqual(['jacket']);
+    expect(await ids('ao thun')).toEqual(['shirt']);
+    expect(await ids('ao_')).toEqual([]);
+    expect((await repository.listAdminProducts({ page: 1, limit: 20, q: 'áo' })).items.map((row) => row.id).sort()).toEqual(['jacket', 'shirt']);
+  });
+
   it('uses a stable cursor without exact totals, duplicate rows or changed-filter reuse', async () => {
     for (const id of ['a', 'b', 'c', 'd', 'e'])
       await repository.createProduct(

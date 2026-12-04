@@ -157,7 +157,7 @@ export class PrismaProductRepository {
         (char) => '\\' + char,
       );
       clauses.push(
-        Prisma.sql`p."searchText" LIKE ${'%' + literal + '%'} ESCAPE '\\'`,
+        Prisma.sql`(' ' || replace(p."searchText", '-', ' ')) LIKE ${'% ' + literal + '%'} ESCAPE '\\'`,
       );
     }
     const attributes = Object.entries(query.attributes ?? {});
@@ -205,9 +205,7 @@ export class PrismaProductRepository {
       ...(query.minPrice !== undefined || query.maxPrice !== undefined
         ? { minPriceAmount: { gte: query.minPrice, lte: query.maxPrice } }
         : {}),
-      ...(query.q
-        ? { searchText: { contains: normalizeCatalogSearch(query.q) } }
-        : {}),
+      ...(query.q ? { OR: wordStartFilters(normalizeCatalogSearch(query.q)) } : {}),
       ...(attributes.length
         ? {
             variants: {
@@ -292,15 +290,12 @@ export class PrismaProductRepository {
       ),
     );
   }
-  /** A caller that owns an approval transaction can commit the claim, aggregate,
-   * media references and audit record together without opening a nested tx. */
   async persistProductInTransaction(
     tx: Prisma.TransactionClient,
     product: ProductSnapshot,
     expectedVersion: number,
     context: CatalogMutationContext,
   ): Promise<ProductSnapshot> {
-    // Obtain the SQLite write lock before reading the audit baseline or relations.
     await tx.$executeRaw`UPDATE "CatalogProduct" SET "version" = "version" WHERE "id" = ${product.id}`;
     const before = await tx.catalogProduct.findUnique({
       where: { id: product.id },
@@ -479,4 +474,8 @@ export class PrismaProductRepository {
     if (query.sort === 'name-asc') return [{ name: 'asc' }, { id: 'desc' }];
     return [{ createdAt: 'desc' }, { id: 'desc' }];
   }
+}
+
+function wordStartFilters(term: string): Prisma.CatalogProductWhereInput[] {
+  return [{ searchText: { startsWith: term } }, { searchText: { contains: ' ' + term } }, { searchText: { contains: '-' + term } }];
 }
