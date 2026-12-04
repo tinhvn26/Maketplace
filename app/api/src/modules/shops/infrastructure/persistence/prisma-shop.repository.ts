@@ -39,9 +39,7 @@ class PrismaShopStore implements ShopStore {
     return (await findShopsWithOwnerState(this.db, [id]))[0] ?? null;
   }
 
-  findManyWithOwnerState(
-    ids: readonly string[],
-  ): Promise<ShopWithOwnerState[]> {
+  findManyWithOwnerState(ids: readonly string[]): Promise<ShopWithOwnerState[]> {
     return findShopsWithOwnerState(this.db, ids);
   }
 
@@ -87,18 +85,12 @@ class PrismaShopStore implements ShopStore {
 }
 
 @Injectable()
-export class PrismaShopRepository
-  extends PrismaShopStore
-  implements ShopRepository
-{
+export class PrismaShopRepository extends PrismaShopStore implements ShopRepository {
   constructor(private readonly prisma: PrismaService) {
     super(prisma);
   }
 
-  async transaction<T>(
-    actorId: string,
-    work: (store: ShopStore) => Promise<T>,
-  ): Promise<T> {
+  async transaction<T>(actorId: string, work: (store: ShopStore) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {

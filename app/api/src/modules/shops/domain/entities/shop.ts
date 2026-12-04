@@ -90,11 +90,7 @@ export function updateShop(
   };
 }
 
-export function changeShopStatus(
-  shop: Shop,
-  status: ShopStatus,
-  now: Date,
-): Shop {
+export function changeShopStatus(shop: Shop, status: ShopStatus, now: Date): Shop {
   if (status !== 'ACTIVE' && status !== 'SUSPENDED')
     throw new ShopValidationError('Trạng thái cửa hàng không được hỗ trợ');
   return {

@@ -58,7 +58,6 @@ function setup() {
   );
   const repo = {
     ...store,
-    // vi.fn cannot express the generic signature; the runtime behaviour matches.
     transaction: transaction as typeof transaction &
       ShopRepository['transaction'],
   } satisfies ShopRepository;

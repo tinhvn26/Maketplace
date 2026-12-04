@@ -10,13 +10,11 @@ import type { ShopWithOwnerState } from '../../application/ports/shop.repository
 
 type Database = Prisma.TransactionClient;
 
-/** `isSellableShop` as a Prisma filter, for list queries that page in SQL. */
 export const sellableShopWhere = {
   status: 'ACTIVE',
   owner: activeAccountWhere,
 } satisfies Prisma.ShopWhereInput;
 
-/** `isSellableShop` for raw SQL: `... IN (${sellableShopIdsSql()})`. */
 export function sellableShopIdsSql(): Prisma.Sql {
   return Prisma.sql`SELECT s."id" FROM "Shop" s WHERE s."status" = 'ACTIVE' AND s."ownerId" IN (${activeAccountIdsSql()})`;
 }
@@ -27,10 +25,7 @@ export function toShop(shop: PrismaShop): Shop {
   return { ...shop, status: shop.status };
 }
 
-export async function findShopsWithOwnerState(
-  db: Database,
-  ids: readonly string[],
-): Promise<ShopWithOwnerState[]> {
+export async function findShopsWithOwnerState(db: Database, ids: readonly string[]): Promise<ShopWithOwnerState[]> {
   if (ids.length === 0) return [];
   const shops = await db.shop.findMany({ where: { id: { in: [...ids] } } });
   const owners = await db.user.findMany({
@@ -47,11 +42,7 @@ export async function findShopsWithOwnerState(
   }));
 }
 
-/** For other modules' write transactions: who owns the shop and whether it can trade. */
-export async function findShopState(
-  db: Database,
-  shopId: string,
-): Promise<{ ownerId: string; sellable: boolean } | null> {
+export async function findShopState(db: Database, shopId: string): Promise<{ ownerId: string; sellable: boolean } | null> {
   const [found] = await findShopsWithOwnerState(db, [shopId]);
   return found
     ? {
