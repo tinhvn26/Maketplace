@@ -5,7 +5,6 @@ export interface MediaRepository {
   create(asset: MediaAsset, actor: MediaActor): Promise<MediaAsset>;
   findById(id: string): Promise<MediaAsset | null>;
   findByIds(ids: readonly string[]): Promise<MediaAsset[]>;
-  /** Atomically marks READY -> DELETED only when no usage rows exist. */
   deleteUnused(id: string, actor: MediaActor): Promise<void>;
 }
 

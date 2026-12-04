@@ -125,7 +125,6 @@ export class MediaService implements MediaAssets {
     if (!asset || asset.status !== 'READY') throw new MediaNotFoundError();
     await this.authorize(asset.shopId, actor);
     await this.assets.deleteUnused(id, actor);
-    // The database status is authoritative; failed cleanup leaves no public URL.
     await this.storage.remove(asset.storageKey).catch(() => undefined);
   }
 

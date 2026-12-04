@@ -36,7 +36,6 @@ export class SharpImageProcessor implements MediaImageProcessor {
         );
       }
       const format = metadata.format as 'png' | 'jpeg' | 'webp';
-      // Decode and re-encode to validate actual pixels and remove metadata/trailing data.
       const original = await sharp(input, options)
         .rotate()
         .toFormat(format)

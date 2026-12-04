@@ -51,7 +51,6 @@ export class PrismaMediaRepository implements MediaRepository {
       if (!current || current.status !== 'READY')
         throw new MediaNotFoundError();
       await this.requireAccess(tx, current.shopId, actor);
-      // The write lock serializes this status change with Catalog's usage binding.
       const deleted = await tx.mediaAsset.updateMany({
         where: { id, status: 'READY', usages: { none: {} } },
         data: { status: 'DELETED' },

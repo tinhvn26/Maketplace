@@ -2,9 +2,6 @@ import type { Prisma } from '../../../../platform/database/generated/client.js';
 
 type Database = Prisma.TransactionClient;
 
-/** Replaces the assets a resource uses. Returns false, writing nothing, when an
- * asset is missing, deleted or belongs to another shop. Runs in the caller's
- * transaction, which serializes it with `deleteUnused`. */
 export async function bindMediaUsages(
   tx: Database,
   input: {
