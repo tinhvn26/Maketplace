@@ -9,7 +9,6 @@ import {
   positiveQuantity,
 } from '../policies/inventory-input.policy.js';
 
-/** Invariant: 0 <= reserved <= onHand <= MAX_STOCK_QUANTITY. */
 export interface Stock {
   id: string;
   warehouseId: string;

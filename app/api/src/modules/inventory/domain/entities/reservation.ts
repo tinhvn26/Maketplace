@@ -2,11 +2,11 @@ import { ReservationStateError } from '../errors/inventory.errors.js';
 import { inventoryDate } from '../policies/inventory-input.policy.js';
 
 export type ReservationStatus =
-  | 'ACTIVE' // held until expiresAt
-  | 'ALLOCATED' // confirmed for an order; no expiry
-  | 'SHIPPED' // every warehouse shipped its lines
-  | 'RELEASED' // cancelled; unshipped units returned
-  | 'EXPIRED'; // TTL passed before confirmation
+  | 'ACTIVE'
+  | 'ALLOCATED'
+  | 'SHIPPED'
+  | 'RELEASED'
+  | 'EXPIRED';
 
 export interface ReservationLine {
   stockId: string;
@@ -110,7 +110,6 @@ export function shipReservationWarehouse(
   };
 }
 
-/** Releasing twice is a no-op so callers can retry cancellation safely. */
 export function releaseReservation(
   reservation: Reservation,
   now: Date,

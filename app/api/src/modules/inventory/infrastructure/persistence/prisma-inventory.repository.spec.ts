@@ -440,7 +440,6 @@ describe('Prisma inventory adapters', () => {
         [a.id, 5],
         [b.id, 2],
       ]);
-      // A replay is read back from storage and must keep the original allocation order.
       expect(
         await service.reserve({
           idempotencyKey: 'k1',

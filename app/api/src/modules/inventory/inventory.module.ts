@@ -24,7 +24,6 @@ import { PrismaInventoryUnitOfWork } from './infrastructure/persistence/prisma-i
 const ids = { next: randomUUID };
 const clock = { now: () => new Date() };
 
-/** Domain and application wiring. Transport adapters live in the HTTP and worker modules. */
 @Module({
   imports: [
     DatabaseModule,
