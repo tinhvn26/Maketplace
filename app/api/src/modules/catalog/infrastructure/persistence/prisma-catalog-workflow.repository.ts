@@ -119,7 +119,6 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
         candidate.publish(new Date());
       const proposal = candidate.toSnapshot();
       await this.validateCategory(tx, proposal);
-      // Persistence performs schema validation again on approval as definitions may change.
       const id = current?.id ?? randomUUID();
       await syncCatalogMedia(tx, proposal, 'CATALOG_REVIEW', id);
       const data = {
@@ -208,7 +207,6 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
     )
       throw new CatalogValidationError('Phiên bản hoặc ghi chú duyệt không hợp lệ');
     return this.catalog.runInTransaction(async (tx) => {
-      // Claim the decision before reading its payload; concurrent decisions have one winner.
       const claimed = await tx.catalogReview.updateMany({
         where: { id, version, status: 'PENDING' },
         data: {

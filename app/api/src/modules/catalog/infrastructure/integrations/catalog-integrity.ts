@@ -10,12 +10,6 @@ import {
   CatalogNotFoundError,
 } from '../../domain/errors/catalog.errors.js';
 
-/** Cross-module checks at the infrastructure boundary of the monolith. Identity,
- * Shops and Media own their tables; Catalog reaches them only through their
- * `contracts/*.persistence.ts`, inside the catalog transaction. That transaction
- * owns SQLite's write lock, so a shop cannot be suspended or an asset deleted
- * between these checks and the catalog commit.
- */
 export async function assertCatalogWrite(
   tx: Prisma.TransactionClient,
   context: CatalogMutationContext,

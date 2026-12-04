@@ -4,7 +4,6 @@ import type { NextFunction, Request, Response } from 'express';
 import { CatalogValidationError } from '../../../domain/errors/catalog.errors.js';
 import { normalizeVariantAttributes } from '../../../domain/value-objects/variant-attributes.js';
 
-/** Validate raw maps before ValidationPipe removes reserved object keys. */
 @Injectable()
 export class CatalogAttributesMiddleware implements NestMiddleware {
   use(request: Request, response: Response, next: NextFunction): void {
@@ -16,7 +15,6 @@ export class CatalogAttributesMiddleware implements NestMiddleware {
       Object.hasOwn(body, 'attributes')
     ) {
       try {
-        // Validation only: application/domain still owns normalization.
         normalizeVariantAttributes(
           (body as Record<string, unknown>).attributes,
         );

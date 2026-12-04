@@ -16,7 +16,6 @@ import { PrismaBrandRepository } from './prisma-brand.repository.js';
 import { PrismaCategoryRepository } from './prisma-category.repository.js';
 import { PrismaProductRepository } from './prisma-product.repository.js';
 
-/** One `CatalogRepository` port over the category, brand and product adapters. */
 @Injectable()
 export class PrismaCatalogRepository implements CatalogRepository {
   private readonly categories: PrismaCategoryRepository;

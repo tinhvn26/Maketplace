@@ -8,8 +8,6 @@ import {
 } from '../../domain/errors/catalog.errors.js';
 import { normalizeCategoryAttributeDefinitions } from '../../domain/policies/category-attributes.policy.js';
 
-/** Row mappers and write retry shared by the catalog Prisma repositories. */
-
 export type PersistedProduct = Prisma.CatalogProductGetPayload<{
   include: { variants: true };
 }>;
@@ -101,7 +99,6 @@ export function persistedAttributes(
     }),
   );
 }
-/** Retries SQLite contention and maps constraint failures to catalog errors. */
 export async function retryCatalogWrite<T>(
   operation: () => Promise<T>,
   deleting = false,

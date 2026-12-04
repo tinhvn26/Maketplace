@@ -1,4 +1,3 @@
-/** Vietnamese search normalization shared by writes, filters and cursor fingerprints. */
 export function normalizeCatalogSearch(value: string): string {
   return value
     .normalize('NFD')

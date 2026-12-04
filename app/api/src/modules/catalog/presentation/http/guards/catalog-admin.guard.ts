@@ -6,7 +6,6 @@ import {
   AdminRoleGuard,
 } from '../../../../identity/contracts/identity.http.js';
 
-/** Reuses Identity's exported providers without exposing its internal ports. */
 @Injectable()
 export class CatalogAdminGuard implements CanActivate {
   constructor(

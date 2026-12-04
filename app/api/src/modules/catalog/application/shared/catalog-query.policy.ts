@@ -5,7 +5,6 @@ import type {
 } from '../ports/catalog.repository.js';
 import { normalizeVariantAttributes } from '../../domain/value-objects/variant-attributes.js';
 
-/** Application pagination rules also protect callers outside HTTP. */
 export function normalizeProductQuery<T extends ProductListQuery>(query: T): T {
   const offset = (query.page - 1) * query.limit;
   if (

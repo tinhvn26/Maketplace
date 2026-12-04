@@ -128,7 +128,6 @@ import { CatalogSellerGuard } from './presentation/http/guards/catalog-seller.gu
 })
 export class CatalogModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    // Validate free-form maps before Nest removes reserved prototype keys.
     consumer
       .apply(CatalogAttributesMiddleware)
       .forRoutes(AdminCatalogController, SellerCatalogController);

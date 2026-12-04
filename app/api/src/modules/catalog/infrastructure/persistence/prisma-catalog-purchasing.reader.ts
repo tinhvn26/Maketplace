@@ -22,8 +22,6 @@ export class PrismaCatalogPurchasingReader
   }
 
   async findPurchasableVariants(ids: readonly string[]) {
-    // Prisma may load related products in a separate statement. Read prices and
-    // their product revisions from the same database snapshot.
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.catalogVariant.findMany({
         where: {

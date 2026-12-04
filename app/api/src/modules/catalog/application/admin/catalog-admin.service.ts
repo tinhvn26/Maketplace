@@ -311,7 +311,6 @@ export class CatalogAdminService {
     }
     const product = Product.restore(current);
     await change(product);
-    // Persistence repeats the version check atomically with all variant writes.
     return this.catalog.saveProduct(
       product.toSnapshot(),
       expectedVersion,

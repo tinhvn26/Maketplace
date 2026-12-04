@@ -56,7 +56,6 @@ export function normalizeVariantAttributes(
   return Object.fromEntries(normalized);
 }
 
-/** Empty legacy option maps have no selectable combination to reserve. */
 export function variantAttributeCombination(
   attributes: Record<string, string>,
 ): string | null {
