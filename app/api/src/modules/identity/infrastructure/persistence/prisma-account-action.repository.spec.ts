@@ -318,7 +318,6 @@ describe('PrismaAccountActionRepository reset attempts with SQLite', () => {
       repository.queue(
         resetAction({
           id: 'replacement-collision',
-          // A failed unique insert occurs after the old action/mail were retired.
           tokenHash: 'reset-code-hmac',
           now: new Date(now.getTime() + 60_000),
         }),

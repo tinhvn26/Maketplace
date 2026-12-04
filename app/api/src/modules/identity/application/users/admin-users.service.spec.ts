@@ -40,7 +40,6 @@ function setup() {
     adminUpdate: vi
       .fn<AdminUserRepository['adminUpdate']>()
       .mockResolvedValue(profile),
-    // vi.fn cannot keep a generic signature; the service never calls this.
     transaction: vi.fn() as AdminUserRepository['transaction'],
   } satisfies AdminUserRepository;
   return { user, repository, service: new AdminUsersService(repository) };

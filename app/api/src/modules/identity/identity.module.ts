@@ -81,7 +81,6 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
     AccountActionsController,
   ],
   providers: [
-    // ── Application Services (framework-agnostic, wired via useFactory) ──────
     {
       provide: AuthService,
       inject: [
@@ -148,7 +147,6 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
           messages,
         ),
     },
-    // ── Infrastructure — Ports → Adapters ────────────────────────────────────
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     { provide: RATE_LIMIT_STORE, useClass: PrismaRateLimitStore },
     {
@@ -169,14 +167,11 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
       useClass: PrismaAccountActionRepository,
     },
     { provide: IDENTITY_MAILER, useExisting: SmtpIdentityMailer },
-    // ── Infrastructure — Workers & Mailer ────────────────────────────────────
     SmtpIdentityMailer,
     IdentityMailWorker,
-    // ── Presentation — Exception Filters ─────────────────────────────────────
     AuthExceptionFilter,
     UsersExceptionFilter,
     AccountActionsExceptionFilter,
-    // ── Presentation — Guards ────────────────────────────────────────────────
     AccessTokenGuard,
     AdminRoleGuard,
     IdentityRateLimitGuard,

@@ -236,8 +236,6 @@ describe('PrismaUserRepository account security transactions', () => {
       await expect(async () => {
         await connection.executeScript(migration);
       }).rejects.toThrow();
-      // executeScript leaves SQLite's failed explicit transaction open. The
-      // migration engine closes its connection; the manual adapter needs rollback.
       await connection.executeScript('ROLLBACK;');
       const tables = await connection.queryRaw({
         sql: `SELECT "name" FROM "sqlite_master" WHERE "type" = 'table' AND "name" = 'UserProfile'`,

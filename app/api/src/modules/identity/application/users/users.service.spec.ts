@@ -47,7 +47,6 @@ function setup() {
     changeEmail: vi
       .fn<UserProfileRepository['changeEmail']>()
       .mockResolvedValue(undefined),
-    // vi.fn cannot keep a generic signature; the service never calls this.
     transaction: vi.fn() as UserProfileRepository['transaction'],
   } satisfies UserProfileRepository;
   const hasher = {

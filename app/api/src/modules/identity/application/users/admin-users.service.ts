@@ -24,7 +24,6 @@ export interface UserListResult {
   pages: number;
 }
 
-/** Validates administrative intent; the repository checks live authority and the last-admin rule. */
 export class AdminUsersService {
   constructor(private readonly userRepository: AdminUserRepository) {}
 

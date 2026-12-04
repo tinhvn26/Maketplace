@@ -73,7 +73,6 @@ export class UsersExceptionFilter implements ExceptionFilter<UsersApplicationErr
         statusCode,
         message: exception.message,
         error,
-        // All UsersApplicationError subclasses now have a readonly code property.
         code: (exception as { code: string }).code,
       },
       statusCode,

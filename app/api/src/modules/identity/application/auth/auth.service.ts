@@ -81,7 +81,6 @@ export class AuthService {
   }
 
   async register(input: RegisterInput): Promise<UserProfileResult> {
-    // Reject invalid input before looking up accounts or hashing passwords.
     if (!isValidFullName(input.fullName)) {
       throw new InvalidFullNameError();
     }
