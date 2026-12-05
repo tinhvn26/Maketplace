@@ -117,7 +117,6 @@ describe('Identity mail outbox delivery', () => {
   it('delivers a requested password-reset OTP and scrubs it after successful SMTP delivery', async () => {
     const email = 'otp-delivery@example.com';
     await context.register(email);
-    // Isolate the reset email from the registration verification message.
     await context.prisma.identityMail.deleteMany();
     const send = vi.spyOn(mailer, 'send').mockResolvedValue();
     const response = await context

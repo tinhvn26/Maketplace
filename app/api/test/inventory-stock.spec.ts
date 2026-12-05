@@ -34,7 +34,6 @@ describe('Inventory warehouses and stock', () => {
   let warehouses: InventoryWarehouseService;
   let stock: InventoryStockService;
   let availability: InventoryAvailabilityService;
-  // variant -> owning shop (null = platform product)
   const owners: Record<string, string | null> = {
     v1: 's1',
     v2: 's1',
@@ -170,7 +169,6 @@ describe('Inventory warehouses and stock', () => {
     it('rechecks the shop and account inside the write transaction', async () => {
       const w = await warehouse('hn');
       await receive(w.id, 'v1', 10);
-      // requireManageable (mocked) still passes: the change lands after that check.
       store.shops.set('s1', { ownerId: 'u1', sellable: false });
       await expect(receive(w.id)).rejects.toThrow(ShopUnavailableError);
       await expect(

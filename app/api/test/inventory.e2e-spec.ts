@@ -32,7 +32,7 @@ describe('Inventory', () => {
   let reservations: InventoryReservations;
   const v1 = randomUUID();
   const v2 = randomUUID();
-  const foreign = randomUUID(); // variant of another shop
+  const foreign = randomUUID();
   const platformVariant = randomUUID();
 
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -213,7 +213,6 @@ describe('Inventory', () => {
     expect(
       (await get(`${base()}/warehouses`, seller).expect(200)).body,
     ).toHaveLength(1);
-    // Another shop's owner cannot see or touch it, even by guessing the id.
     await context
       .http()
       .patch(`/seller/shops/${otherShopId}/inventory/warehouses/${hn.id}`)
@@ -338,7 +337,6 @@ describe('Inventory', () => {
     expect(
       (await get('/admin/inventory/stocks', admin).expect(200)).body.items,
     ).toHaveLength(1);
-    // A shop owner cannot reach platform warehouses through the shop routes.
     expect(
       (await get(`${base()}/stocks`, seller).expect(200)).body.items,
     ).toEqual([]);
@@ -469,7 +467,6 @@ describe('Inventory', () => {
       const kept = await reserve('kept', 1);
       await reservations.confirm(kept.reservationId);
       expect((await availability(v1))[0].inStock).toBe(false);
-      // Push the stale hold past its TTL; confirming `kept` already removed its expiry.
       await context.prisma.inventoryReservation.update({
         where: { id: stale.reservationId },
         data: { expiresAt: new Date(Date.now() - 1000) },
@@ -530,7 +527,6 @@ describe('Inventory', () => {
       await expect(reserve('o3', 1)).rejects.toThrow(/hiện không thể mua/);
       expect(await stockHeld()).toBe(0);
 
-      // The existing shop rules also stop a suspended shop from changing its own stock.
       const res = await post(`${base()}/stocks/receive`, seller, {
         warehouseId: a.id,
         variantId: v1,

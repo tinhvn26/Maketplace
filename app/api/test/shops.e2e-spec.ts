@@ -23,7 +23,6 @@ describe('Shops ownership and live availability', () => {
     access = test.app.get<ShopAccess>(SHOP_ACCESS);
   });
   beforeEach(async () => {
-    // Shops restrict hard deletion of their owners; remove them before reset.
     await test.prisma.shop.deleteMany();
     await test.reset();
     const createUser = async (email: string, administrator = false) => {

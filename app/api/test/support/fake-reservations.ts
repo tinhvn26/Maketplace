@@ -7,13 +7,10 @@ import {
   type ReserveStockRequest,
 } from '../../src/modules/inventory/contracts/inventory.api.js';
 
-/** Inventory reservations with the same state rules as the Inventory domain, recording every call. */
 export class FakeReservations implements InventoryReservations {
   reservations = new Map<string, ReservationResult>();
-  /** Variants whose reserve fails with InsufficientStockError. */
   failReserveFor = new Set<string>();
   allocate = (_variantId: string) => 'w1';
-  /** `reserve:<reference>`, `confirm:<id>`, `release:<id>`, `ship:<id>:<warehouseId>`. */
   calls: string[] = [];
   private byKey = new Map<string, string>();
 
@@ -46,7 +43,6 @@ export class FakeReservations implements InventoryReservations {
     return reservation;
   }
 
-  // Does not model TTL expiry: tests set EXPIRED directly.
   async confirm(reservationId: string): Promise<ReservationResult> {
     this.calls.push(`confirm:${reservationId}`);
     const reservation = await this.get(reservationId);
@@ -60,7 +56,6 @@ export class FakeReservations implements InventoryReservations {
     options: { refuseIfShipped?: boolean } = {},
   ): Promise<ReservationResult> {
     const reservation = await this.get(reservationId);
-    // A refused release changes nothing, so it is not recorded in `calls`.
     if (
       options.refuseIfShipped &&
       reservation.allocations.some((a) => a.shipped)

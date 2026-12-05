@@ -14,16 +14,13 @@ import {
   InventoryVersionConflictError,
 } from '../../src/modules/inventory/domain/errors/inventory.errors.js';
 
-/** In-memory unit of work with real rollback and compare-and-set semantics. */
 export class InMemoryInventory implements InventoryUnitOfWork {
   warehouses = new Map<string, Warehouse>();
   stocks = new Map<string, Stock>();
   reservations = new Map<string, Reservation>();
   movements: StockMovementRecord[] = [];
-  /** Runs before every stock save; lets a test simulate a concurrent writer. */
   beforeStockSave?: () => void;
   stockSaves = 0;
-  /** What the write transaction sees of Shops and Identity. */
   shops = new Map<string, { ownerId: string; sellable: boolean }>();
   inactiveUsers = new Set<string>();
 
@@ -46,7 +43,6 @@ export class InMemoryInventory implements InventoryUnitOfWork {
     return work(this.repositories());
   }
 
-  // `state` defaults to this so the object literals below can refer to it without an alias.
   private repositories(state: InMemoryInventory = this): InventoryRepositories {
     const scoped =
       (shopId: string | null, warehouseId?: string, variantId?: string) =>

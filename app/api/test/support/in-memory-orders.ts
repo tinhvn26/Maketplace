@@ -9,14 +9,11 @@ import {
   OrderVersionConflictError,
 } from '../../src/modules/orders/domain/errors/order.errors.js';
 
-/** In-memory unit of work with real rollback and compare-and-set semantics. */
 export class InMemoryOrders implements OrderUnitOfWork {
   checkouts = new Map<string, OrderCheckoutRecord>();
   orders = new Map<string, Order>();
-  /** What the write transaction sees of Shops and Identity. */
   shops = new Map<string, { ownerId: string; sellable: boolean }>();
   inactiveUsers = new Set<string>();
-  /** One-shot: runs at the start of the next `run()`, simulating a writer that committed just before it. */
   beforeNextRun?: () => void;
 
   async run<T>(work: (tx: OrderRepositories) => Promise<T>): Promise<T> {
@@ -39,7 +36,6 @@ export class InMemoryOrders implements OrderUnitOfWork {
     return work(this.repositories());
   }
 
-  // `state` defaults to this so the object literals below can refer to it without an alias.
   private repositories(state: InMemoryOrders = this): OrderRepositories {
     return {
       orders: {

@@ -98,7 +98,6 @@ export async function createIdentityTestApp(imports: Type<unknown>[] = []) {
       await prisma.orderLine.deleteMany();
       await prisma.order.deleteMany();
       await prisma.orderCheckout.deleteMany();
-      // Inventory rows reference variants and shops with ON DELETE RESTRICT.
       await prisma.inventoryReservation.deleteMany();
       await prisma.inventoryMovement.deleteMany();
       await prisma.inventoryStock.deleteMany();
@@ -109,7 +108,6 @@ export async function createIdentityTestApp(imports: Type<unknown>[] = []) {
       await prisma.catalogVariant.deleteMany();
       await prisma.catalogProduct.deleteMany();
       await prisma.catalogBrand.deleteMany();
-      // Self-referencing categories must be detached before bulk deletion.
       await prisma.catalogCategory.updateMany({ data: { parentId: null } });
       await prisma.catalogCategory.deleteMany();
       await prisma.mediaAsset.deleteMany();

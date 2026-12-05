@@ -98,7 +98,6 @@ describe('Identity recovery HTTP API', () => {
         where: { id: deleted.id },
         data: { deletedAt: new Date() },
       });
-      // Registration may already have enqueued verification; isolate the requested operation.
       await context.prisma.identityMail.deleteMany();
       await context.prisma.accountAction.deleteMany();
       const eligible = await context
@@ -336,7 +335,6 @@ describe('Identity recovery HTTP API', () => {
     await context.register(email);
     const otp = await requestReset();
     const service = context.app.get(AccountActionsService);
-    // Bypass HTTP throttling to exercise the database-backed limit directly.
     const results = await Promise.allSettled(
       Array.from({ length: 10 }, () =>
         service.resetPassword(email, incorrectOtp(otp), NEXT_PASSWORD),
@@ -626,7 +624,6 @@ describe('Identity recovery HTTP API', () => {
         })
       ).consumedAt,
     ).toBeInstanceOf(Date);
-    // Independent six-digit draws may coincide; the prior action must still be retired.
     if (first !== second) {
       await context
         .http()

@@ -270,7 +270,6 @@ describe('Orders', () => {
     await post(sellerOrders(`/${shop.id}/confirm`), seller, {
       version: 0,
     }).expect(200);
-    // The order is now at version 1; shipping with version 0 is stale.
     const stale = await post(sellerOrders(`/${shop.id}/ship`), seller, {
       version: 0,
     }).expect(409);

@@ -545,7 +545,6 @@ describe('Identity authentication and account HTTP flows', () => {
         .patch(`/admin/users/${user.id}/role`)
         .auth(admin.accessToken, { type: 'bearer' })
         .send({ role });
-    // USER is only a historical value handled by the database migration.
     await changeRole('USER').expect(400);
     const changed = await changeRole('EMPLOYER').expect(200);
     expect(changed.body.role).toBe('EMPLOYER');

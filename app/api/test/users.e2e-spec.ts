@@ -73,8 +73,6 @@ describe('User profile HTTP API', () => {
   }
 
   beforeAll(async () => {
-    // Always create a separate database before constructing the real module.
-    // Neither PrismaService's fallback nor the developer's DATABASE_URL is used.
     databaseDirectory = await mkdtemp(join(tmpdir(), 'marketplate-user-e2e-'));
     const databaseUrl = `file:${join(databaseDirectory, 'test.db').replaceAll('\\', '/')}`;
     vi.stubEnv('DATABASE_URL', databaseUrl);

@@ -106,7 +106,6 @@ describe('OrderCheckoutService', () => {
     [...reservations.reservations.values()].map((r) => r.status);
   const orderStatuses = () => [...store.orders.values()].map((o) => o.status);
 
-  /** Places a checkout through another store so `adopt()` can make it look committed by a parallel request. */
   async function rivalCheckout(request = input()) {
     const rival = new InMemoryOrders();
     const winner = await serviceFor(rival).place(request, buyer);
@@ -256,7 +255,7 @@ describe('OrderCheckoutService', () => {
     reservations.failReserveFor.add('v3');
     const reserve = reservations.reserve.bind(reservations);
     reservations.reserve = async (request) => {
-      adopt(); // the first submit commits after this request's pre-check
+      adopt();
       return reserve(request);
     };
 
@@ -310,7 +309,6 @@ describe('OrderCheckoutService', () => {
     failConfirmAt(2);
     const run = store.run.bind(store);
     let runs = 0;
-    // Run 1 inserts the checkout; runs 2-4 cancel the orders one by one.
     store.run = ((work) =>
       ++runs === 3
         ? Promise.reject(new Error('database is locked'))

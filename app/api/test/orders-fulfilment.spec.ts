@@ -75,7 +75,6 @@ describe('Order buyer and fulfilment services', () => {
   let fulfilment: OrderFulfilmentService;
   let sequence: number;
 
-  /** Places one order through the real checkout and returns it with its reservation id. */
   async function place(variantIds = ['v1'], by = buyer) {
     const result = await checkout.place(
       {
@@ -400,7 +399,6 @@ describe('Order buyer and fulfilment services', () => {
 
   it('accepts a confirm that commits between the buyer release and the buyer write', async () => {
     const { order, reservationId } = await place();
-    // The seller's confirm commits after the buyer released the hold.
     store.beforeNextRun = () =>
       store.orders.set(order.id, {
         ...confirmOrder(store.orders.get(order.id)!, now),

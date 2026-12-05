@@ -41,7 +41,6 @@ describe('Media upload, image delivery and usage protection', () => {
     directory = await mkdtemp(join(tmpdir(), temporaryPrefix));
     vi.stubEnv('MEDIA_STORAGE_PATH', directory);
     vi.stubEnv('MEDIA_PUBLIC_BASE_URL', 'http://media.example.test');
-    // These are real compressed images; the HTTP pipeline must decode pixels.
     const entries = await Promise.all(
       (['png', 'jpeg', 'webp'] as const).map(
         async (format) =>
