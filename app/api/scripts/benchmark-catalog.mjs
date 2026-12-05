@@ -274,7 +274,6 @@ async function main() {
     isolatedEnvironment(directory);
     await mkdir(process.env.MEDIA_STORAGE_PATH, { recursive: true });
     await migrate();
-    // Environment isolation precedes all application/config module imports.
     const [{ AppModule }, { PrismaService }, { normalizeCatalogSearch }] =
       await Promise.all([
         import(new URL('../dist/app.module.js', import.meta.url).href),

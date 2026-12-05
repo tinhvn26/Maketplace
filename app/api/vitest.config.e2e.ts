@@ -13,8 +13,6 @@ export default defineConfig({
           return null;
         }
 
-        // Nest's dependency injection and ValidationPipe need the same runtime
-        // type metadata as the production TypeScript build.
         const result = ts.transpileModule(source, {
           fileName: id,
           compilerOptions: {
