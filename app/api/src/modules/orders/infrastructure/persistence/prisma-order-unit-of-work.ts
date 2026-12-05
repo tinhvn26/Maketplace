@@ -38,8 +38,6 @@ export class PrismaOrderUnitOfWork implements OrderUnitOfWork {
   async run<T>(work: (tx: OrderRepositories) => Promise<T>): Promise<T> {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Take SQLite's write lock first so a concurrent checkout's commit is
-        // visible to the idempotency lookup instead of failing at first write.
         await tx.$executeRaw`UPDATE "Order" SET "version" = "version" WHERE "id" = ''`;
         return work(repositories(tx));
       });
@@ -52,7 +50,6 @@ export class PrismaOrderUnitOfWork implements OrderUnitOfWork {
         driver?.originalCode === 'SQLITE_LOCKED'
       )
         throw new OrderVersionConflictError('Hệ thống đơn hàng đang bận');
-      // A unique violation no store translated must surface as 409, not 500.
       if (record(error)?.code === 'P2002') throw new OrderConflictError();
       throw error;
     }

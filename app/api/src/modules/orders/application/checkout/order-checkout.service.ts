@@ -48,7 +48,6 @@ export interface PlaceOrderResult {
 
 type Checkout = { checkout: OrderCheckoutRecord; orders: Order[] };
 
-/** Places one checkout as one order per seller, holding stock as a saga with `release` as compensation. */
 export class OrderCheckoutService {
   constructor(
     private readonly unitOfWork: OrderUnitOfWork,
@@ -127,7 +126,6 @@ export class OrderCheckoutService {
           }),
         );
       }
-      // Catches a variant withdrawn between the first quote and the holds.
       await this.pricing.quote({
         lines: first.lines.map((line) => ({
           variantId: line.variantId,
@@ -145,7 +143,6 @@ export class OrderCheckoutService {
       });
     } catch (error) {
       await this.releaseAll(held);
-      // A double submit can fail here only because the first submit holds the stock; answer with its orders.
       const raced = await this.unitOfWork
         .read((tx) => tx.orders.findCheckout(actor.userId, key))
         .catch(() => null);
@@ -158,7 +155,6 @@ export class OrderCheckoutService {
       return replay(winner, requestHash);
     }
 
-    // shortcut: a crash between the insert above and these confirms leaves PLACED orders with ACTIVE holds that expire after the TTL; the seller's confirm then fails with ORDER_STOCK_EXPIRED and they must cancel. Add a job that sweeps PLACED orders with expired holds when this matters.
     try {
       for (const order of orders)
         await this.reservations.confirm(order.reservationId);
@@ -175,9 +171,7 @@ export class OrderCheckoutService {
 
   private async cancelAll(orders: Order[]) {
     for (const order of orders) {
-      // A hold that could not be released stays PLACED so a later cancel releases it.
       if (!(await this.release(order.reservationId))) continue;
-      // A failed save leaves this order PLACED with its stock returned; the others still get cancelled.
       await this.unitOfWork
         .run((tx) =>
           tx.orders.save(
@@ -195,17 +189,14 @@ export class OrderCheckoutService {
   }
 
   private async releaseAll(reservationIds: string[]) {
-    // Best effort: an unconfirmed hold that fails to release still expires after its TTL.
     for (const id of reservationIds) await this.release(id);
   }
 
-  /** True when the reservation no longer holds stock. */
   private async release(reservationId: string): Promise<boolean> {
     try {
       await this.reservations.release(reservationId);
       return true;
     } catch (error) {
-      // Expired or already finished: nothing is held any more.
       return error instanceof ReservationStateError;
     }
   }

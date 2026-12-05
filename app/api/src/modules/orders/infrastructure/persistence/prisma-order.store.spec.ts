@@ -229,7 +229,6 @@ describe('Prisma order adapters', () => {
   });
 
   it('enforces the database invariants', async () => {
-    // The store has no transaction of its own, so the failed insert is wrapped.
     await expect(
       prisma.$transaction((tx) =>
         new PrismaOrderStore(tx).insertCheckout(checkout(), [

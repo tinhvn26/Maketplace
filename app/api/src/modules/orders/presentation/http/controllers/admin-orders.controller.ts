@@ -25,7 +25,6 @@ import { OrdersAuthenticatedGuard } from '../guards/orders-authenticated.guard.j
 const uuid = new ParseUUIDPipe({ version: '4' });
 const admin = { kind: 'admin' } as const;
 
-/** Administrators working on every order, platform and locked-shop orders included. */
 @Controller('admin/orders')
 @UseGuards(OrdersAuthenticatedGuard, AdminRoleGuard)
 @UseFilters(OrdersExceptionFilter)

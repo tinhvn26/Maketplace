@@ -26,7 +26,6 @@ import { OrdersAuthenticatedGuard } from '../guards/orders-authenticated.guard.j
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** A buyer placing and following their own orders. */
 @Controller('orders')
 @UseGuards(OrdersAuthenticatedGuard)
 @UseFilters(OrdersExceptionFilter)

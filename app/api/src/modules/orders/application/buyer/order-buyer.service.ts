@@ -22,7 +22,6 @@ import {
   transition,
 } from '../shared/order-transition.js';
 
-/** A buyer's own orders; anyone else's order is reported as not found. */
 export class OrderBuyerService {
   constructor(
     private readonly unitOfWork: OrderUnitOfWork,

@@ -18,7 +18,6 @@ import {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 const optional = (_object: unknown, value: unknown) => value !== undefined;
-// The domain maps null to "no value" for these fields.
 const nullable = (_object: unknown, value: unknown) => value != null;
 const uuid = { message: '$property phải là UUID phiên bản 4 hợp lệ.' };
 
@@ -31,7 +30,6 @@ export class CheckoutLineRequest {
   @Max(999, { message: 'quantity phải nhỏ hơn hoặc bằng $constraint1.' })
   quantity!: number;
 
-  // Only declared (whitelist); the domain policy validates it, and rejects null with 400.
   @ValidateIf(optional)
   expectedUnitPriceAmount?: number;
 }
@@ -126,7 +124,6 @@ export class OrderListQuery {
 }
 
 export class AdminOrderListQuery extends OrderListQuery {
-  /** A shop id (UUID v4) or the literal `platform`. */
   @ValidateIf(optional)
   @Matches(
     /^(platform|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i,

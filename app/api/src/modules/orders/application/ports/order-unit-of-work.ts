@@ -15,7 +15,6 @@ export interface OrderCheckoutRecord {
 
 export interface OrderListQuery {
   buyerId?: string;
-  /** Undefined means every shop; null means platform orders. */
   shopId?: string | null;
   status?: OrderStatus;
   page: number;
@@ -29,9 +28,7 @@ export interface OrderStore {
   ): Promise<{ checkout: OrderCheckoutRecord; orders: Order[] } | null>;
   insertCheckout(checkout: OrderCheckoutRecord, orders: Order[]): Promise<void>;
   findById(id: string): Promise<Order | null>;
-  /** Newest first: createdAt desc, then id desc. */
   list(query: OrderListQuery): Promise<{ items: Order[]; total: number }>;
-  /** Compare-and-set on version; returns the order with version + 1. */
   save(order: Order, expectedVersion: number): Promise<Order>;
 }
 
@@ -48,7 +45,6 @@ export interface OrderRepositories {
 }
 
 export interface OrderUnitOfWork {
-  /** One write transaction that takes SQLite's write lock first. */
   run<T>(work: (tx: OrderRepositories) => Promise<T>): Promise<T>;
   read<T>(work: (tx: OrderRepositories) => Promise<T>): Promise<T>;
 }

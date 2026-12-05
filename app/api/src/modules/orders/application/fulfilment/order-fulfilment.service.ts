@@ -36,7 +36,6 @@ import {
   transition,
 } from '../shared/order-transition.js';
 
-/** A seller works on one shop's orders; an administrator on every order, platform ones included. */
 export type FulfilmentScope =
   { kind: 'shop'; shopId: string } | { kind: 'admin' };
 
@@ -63,7 +62,6 @@ export class OrderFulfilmentService {
     const { page, limit } = orderPaging(query.page, query.limit);
     const status =
       query.status === undefined ? undefined : orderStatus(query.status);
-    // Only an administrator filters by shop and buyer; a seller sees their shop.
     const filter =
       scope.kind === 'shop'
         ? { shopId: scope.shopId }
@@ -139,7 +137,6 @@ export class OrderFulfilmentService {
     const by =
       scope.kind === 'shop' && actor.role !== 'ADMIN' ? 'SELLER' : 'ADMIN';
     return this.change(scope, id, input.version, actor, {
-      // Validated here, after authorization, so a caller without access gets 403/404 rather than 400.
       next: (order, now) =>
         cancelOrder(order, by, cancelReason(input.reason, true), now),
       inventory: (order) =>
@@ -178,8 +175,6 @@ function inScope(scope: FulfilmentScope, order: Order) {
   return scope.kind === 'admin' || order.shopId === scope.shopId;
 }
 
-/** `authorize` again inside the write transaction, which holds the write lock,
- * so the shop or account cannot change before the commit. */
 async function recheck(
   access: OrderAccessReader,
   scope: FulfilmentScope,

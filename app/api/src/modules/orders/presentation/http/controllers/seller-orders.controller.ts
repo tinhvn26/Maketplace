@@ -24,7 +24,6 @@ import { OrdersAuthenticatedGuard } from '../guards/orders-authenticated.guard.j
 const uuid = new ParseUUIDPipe({ version: '4' });
 const shop = (shopId: string) => ({ kind: 'shop', shopId }) as const;
 
-/** A shop owner (or administrator) working on one shop's orders. */
 @Controller('seller/shops/:shopId/orders')
 @UseGuards(OrdersAuthenticatedGuard)
 @UseFilters(OrdersExceptionFilter)
