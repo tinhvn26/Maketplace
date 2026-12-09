@@ -15,6 +15,15 @@ export interface ProductImageInput {
   thumbnailUrl?: string;
 }
 
+/** The variant's own first image, else the product's; the thumbnail when there is one. */
+export function coverImageUrl(
+  variantImages: readonly ProductImage[],
+  productImages: readonly ProductImage[],
+): string | null {
+  const image = variantImages[0] ?? productImages[0];
+  return image ? (image.thumbnailUrl ?? image.url) : null;
+}
+
 export function normalizeProductImages(value: unknown): ProductImage[] {
   if (!Array.isArray(value) || value.length > CATALOG_LIMITS.images) {
     throw new CatalogValidationError('Sản phẩm có tối đa 10 ảnh');

@@ -20,6 +20,7 @@ function fixture() {
       productName: 'First product',
       variantName: 'Small',
       sku: 'FIRST-S',
+      imageUrl: 'https://cdn.test/first.webp',
       unitPriceAmount: 100,
       currency: 'VND',
       productVersion: 3,
@@ -31,6 +32,7 @@ function fixture() {
       productName: 'Second product',
       variantName: 'Large',
       sku: 'SECOND-L',
+      imageUrl: null,
       unitPriceAmount: 250,
       currency: 'VND',
       productVersion: 8,
@@ -77,6 +79,7 @@ describe('CatalogQuoteService', () => {
         {
           variantId: 'variant-one',
           productId: 'product-one',
+          imageUrl: 'https://cdn.test/first.webp',
           quantity: 2,
           unitPriceAmount: 100,
           lineTotalAmount: 200,

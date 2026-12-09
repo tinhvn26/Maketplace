@@ -32,6 +32,7 @@ function toOrder(row: OrderRow): Order {
       productName: line.productName,
       variantName: line.variantName,
       sku: line.sku,
+      imageUrl: line.imageUrl,
       quantity: line.quantity,
       unitPriceAmount: line.unitPriceAmount,
       lineTotalAmount: line.lineTotalAmount,

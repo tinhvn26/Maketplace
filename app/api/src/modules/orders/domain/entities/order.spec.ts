@@ -17,6 +17,7 @@ const line = (quantity: number, unit: number): OrderLine => ({
   productName: 'Ao',
   variantName: 'M',
   sku: `SKU${unit}`,
+  imageUrl: null,
   quantity,
   unitPriceAmount: unit,
   lineTotalAmount: quantity * unit,

@@ -6,7 +6,7 @@ import { formatVnd } from "@/shared/lib/money";
 import { Stars } from "@/shared/ui/stars";
 import { CANCELLED_BY_LABEL } from "../orders";
 import { getMyOrder, getMyOrderReviews } from "../api";
-import { formatDateTime, OrderLines, orderNumber, ShopLabel, StatusBadge } from "./order-parts";
+import { formatDateTime, LineImage, OrderLines, orderNumber, ShopLabel, StatusBadge } from "./order-parts";
 import { CancelOrder } from "./cancel-order";
 import { ReviewLine } from "./review-line";
 
@@ -127,8 +127,9 @@ export async function OrderDetail({ params }: { params: Promise<{ id: string }> 
             {order.lines.map((line) => {
               const review = reviews.find((item) => item.variantId === line.variantId);
               return (
-                <li key={line.variantId} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                  <div className="min-w-0">
+                <li key={line.variantId} className="flex flex-wrap items-start gap-3 py-3 text-sm">
+                  <LineImage url={line.imageUrl} />
+                  <div className="min-w-0 flex-1">
                     <p className="text-zinc-900">{line.productName}</p>
                     <p className="text-zinc-500">{line.variantName}</p>
                     {review?.comment && <p className="mt-1 whitespace-pre-line text-zinc-700">{review.comment}</p>}

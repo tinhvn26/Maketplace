@@ -35,6 +35,7 @@ describe('Prisma order adapters', () => {
     productName: 'P',
     variantName: variantId,
     sku: variantId.toUpperCase(),
+    imageUrl: variantId === 'v1' ? null : `https://cdn.test/${variantId}.webp`,
     quantity,
     unitPriceAmount: 1000,
     lineTotalAmount: 1000 * quantity,

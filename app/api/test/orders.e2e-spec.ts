@@ -141,6 +141,16 @@ describe('Orders', () => {
           slug: id,
           status: 'PUBLISHED',
           minPriceAmount: 1000,
+          images:
+            id === 'prod-mine'
+              ? [
+                  {
+                    url: 'https://cdn.test/mine.png',
+                    alt: '',
+                    thumbnailUrl: 'https://cdn.test/mine-thumb.webp',
+                  },
+                ]
+              : [],
         },
       });
       await context.prisma.catalogVariant.create({
@@ -182,6 +192,22 @@ describe('Orders', () => {
     const body = checkout('replay-key-1', both());
     const first = await post('/orders', buyer, body).expect(201);
     expect(first.body.orders).toHaveLength(2);
+    expect(first.body.orders).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          shopId,
+          lines: [
+            expect.objectContaining({
+              imageUrl: 'https://cdn.test/mine-thumb.webp',
+            }),
+          ],
+        }),
+        expect.objectContaining({
+          shopId: null,
+          lines: [expect.objectContaining({ imageUrl: null })],
+        }),
+      ]),
+    );
     const again = await post('/orders', buyer, body).expect(200);
     expect(again.body.checkoutId).toBe(first.body.checkoutId);
     expect(await shopStock()).toMatchObject({ onHand: 10, reserved: 2 });

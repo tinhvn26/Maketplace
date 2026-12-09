@@ -7,6 +7,7 @@ export interface PurchasableVariant {
   productName: string;
   variantName: string;
   sku: string;
+  imageUrl: string | null;
   unitPriceAmount: number;
   currency: 'VND';
   productVersion: number;

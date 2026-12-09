@@ -162,7 +162,7 @@ Khi shop bị SUSPENDED hoặc chủ shop bị khoá/xoá, sản phẩm của sh
 - Nhận tối đa 100 variant khác nhau, mỗi dòng quantity 1–999. Giá luôn lấy từ database.
 - `expected*` dùng để phát hiện dữ liệu đã đổi kể từ lần xem trước: lệch thì trả 409.
 - Variant đã tắt, sản phẩm chưa công khai hoặc shop không được bán thì trả 404.
-- Response gồm tên, SKU, `shopId`, giá đơn vị, số lượng, thành tiền từng dòng, version và thời điểm báo giá.
+- Response gồm tên, SKU, `imageUrl` (ảnh đầu tiên của variant, không có thì của sản phẩm, ưu tiên ảnh thu nhỏ; `null` nếu không có ảnh), `shopId`, giá đơn vị, số lượng, thành tiền từng dòng, version và thời điểm báo giá.
 - Báo giá **không giữ hàng** và không khoá giá cho lần mua sau. Orders phải lưu snapshot giá; giữ hàng là việc của Inventory.
 
 ### Mã lỗi

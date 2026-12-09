@@ -19,6 +19,7 @@ export interface OrderLine {
   productName: string;
   variantName: string;
   sku: string;
+  imageUrl: string | null;
   quantity: number;
   unitPriceAmount: number;
   lineTotalAmount: number;

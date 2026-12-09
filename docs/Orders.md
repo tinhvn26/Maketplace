@@ -5,7 +5,7 @@ Orders sở hữu đơn hàng: vòng đời, snapshot giá và địa chỉ, và
 ## 1. Mô hình
 
 - **Checkout** là một lần đặt hàng, định danh theo `(buyerId, idempotencyKey)`. Một checkout tạo **một order cho mỗi shop** có hàng trong giỏ. Variant không thuộc shop nào (`shopId = null`) gom vào một order **platform**.
-- **Order** giữ snapshot: dòng hàng (tên, SKU, giá, thành tiền), `subtotalAmount`, địa chỉ nhận, ghi chú. Đổi giá hay tên ở Catalog sau đó không ảnh hưởng đơn. Tiền là số nguyên VND, `currency` luôn là `VND`. Không có phí ship hay giảm giá.
+- **Order** giữ snapshot: dòng hàng (tên, SKU, ảnh đại diện, giá, thành tiền), `subtotalAmount`, địa chỉ nhận, ghi chú. Đổi giá hay tên ở Catalog sau đó không ảnh hưởng đơn. Tiền là số nguyên VND, `currency` luôn là `VND`. Không có phí ship hay giảm giá.
 - Mỗi order có đúng một reservation ở Inventory: key `order:<orderId>`, reference `<orderId>`. Response không lộ `reservationId` và `productVersion`.
 - Order có `version` (khoá lạc quan). Mọi thao tác ghi gửi kèm version mới nhất.
 
@@ -120,7 +120,7 @@ Order:
 ```json
 {"id":"...","checkoutId":"...","buyerId":"...","shopId":"...","status":"PLACED",
  "lines":[{"variantId":"...","productId":"...","productName":"Áo thun basic","variantName":"Đen / M",
-           "sku":"AT-DEN-M","quantity":2,"unitPriceAmount":150000,"lineTotalAmount":300000}],
+           "sku":"AT-DEN-M","imageUrl":"https://.../thumbnail","quantity":2,"unitPriceAmount":150000,"lineTotalAmount":300000}],
  "subtotalAmount":300000,"currency":"VND",
  "shippingAddress":{"recipientName":"...","phoneNumber":"+84900000000","addressLine":"..."},
  "note":null,"cancelReason":null,"cancelledBy":null,"version":0,

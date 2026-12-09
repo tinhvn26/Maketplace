@@ -3,6 +3,8 @@ import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { CatalogPurchasingReader } from '../../application/ports/catalog-purchasing.reader.js';
 import type { CatalogVariants } from '../../contracts/catalog-variants.api.js';
 import { sellableShopWhere } from '../../../shops/contracts/shops.persistence.js';
+import { coverImageUrl } from '../../domain/value-objects/product-image.js';
+import { persistedImages } from './catalog-persistence.shared.js';
 
 @Injectable()
 export class PrismaCatalogPurchasingReader
@@ -39,8 +41,15 @@ export class PrismaCatalogPurchasingReader
           name: true,
           sku: true,
           priceAmount: true,
+          images: true,
           product: {
-            select: { id: true, name: true, shopId: true, version: true },
+            select: {
+              id: true,
+              name: true,
+              shopId: true,
+              version: true,
+              images: true,
+            },
           },
         },
       });
@@ -51,6 +60,10 @@ export class PrismaCatalogPurchasingReader
         productName: row.product.name,
         variantName: row.name,
         sku: row.sku,
+        imageUrl: coverImageUrl(
+          persistedImages(row.images),
+          persistedImages(row.product.images),
+        ),
         unitPriceAmount: row.priceAmount,
         currency: 'VND' as const,
         productVersion: row.product.version,

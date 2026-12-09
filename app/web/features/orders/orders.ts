@@ -26,6 +26,8 @@ export interface OrderLine {
   productName: string;
   variantName: string;
   sku: string;
+  /** Picture taken when the order was placed; null when the product had none. */
+  imageUrl: string | null;
   quantity: number;
   unitPriceAmount: number;
   lineTotalAmount: number;

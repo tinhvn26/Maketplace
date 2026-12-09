@@ -47,6 +47,7 @@ async function quote({ lines }: CatalogQuoteRequest) {
     productName: `Product ${variantId}`,
     variantName: `Variant ${variantId}`,
     sku: `SKU-${variantId}`,
+    imageUrl: null,
     quantity,
     unitPriceAmount: 100,
     lineTotalAmount: 100 * quantity,

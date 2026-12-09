@@ -55,6 +55,7 @@ async function quoteImpl({ lines }: CatalogQuoteRequest) {
       productName: `Product ${variantId}`,
       variantName: `Variant ${variantId}`,
       sku: `SKU-${variantId}`,
+      imageUrl: `https://cdn.test/${variantId}.webp`,
       quantity,
       unitPriceAmount: item.price,
       lineTotalAmount: item.price * quantity,
@@ -154,6 +155,7 @@ describe('OrderCheckoutService', () => {
     ]);
     expect(result.orders[0]).not.toHaveProperty('reservationId');
     expect(result.orders[0].lines[0]).not.toHaveProperty('productVersion');
+    expect(result.orders[0].lines[0].imageUrl).toBe('https://cdn.test/v1.webp');
     expect(statuses()).toEqual(['ALLOCATED', 'ALLOCATED', 'ALLOCATED']);
     expect(store.orders.size).toBe(3);
     expect(reservations.calls[0]).toBe(`reserve:${result.orders[0].id}`);

@@ -1,4 +1,5 @@
-import { Store } from "lucide-react";
+import Image from "next/image";
+import { ImageOff, Store } from "lucide-react";
 import { formatVnd } from "@/shared/lib/money";
 import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "../orders";
 
@@ -23,12 +24,21 @@ export function ShopLabel({ name }: { name: string }) {
   );
 }
 
+export function LineImage({ url }: { url: string | null }) {
+  return (
+    <span className="relative size-14 shrink-0 overflow-hidden rounded border border-zinc-200 bg-zinc-50">
+      {url ? <Image src={url} alt="" fill sizes="56px" className="object-cover" /> : <ImageOff aria-hidden className="absolute inset-0 m-auto size-5 text-zinc-300" strokeWidth={1.75} />}
+    </span>
+  );
+}
+
 export function OrderLines({ order }: { order: Order }) {
   return (
     <ul className="divide-y divide-zinc-100">
       {order.lines.map((line) => (
-        <li key={line.variantId} className="flex items-start justify-between gap-4 py-2.5 text-sm">
-          <div className="min-w-0">
+        <li key={line.variantId} className="flex items-start gap-3 py-2.5 text-sm">
+          <LineImage url={line.imageUrl} />
+          <div className="min-w-0 flex-1">
             <p className="text-zinc-900">{line.productName}</p>
             <p className="text-zinc-500">
               {line.variantName} · ×<span className="tabular-nums">{line.quantity}</span>

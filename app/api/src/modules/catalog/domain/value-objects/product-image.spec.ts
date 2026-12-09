@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { CatalogValidationError } from '../errors/catalog.errors.js';
-import { normalizeProductImages } from './product-image.js';
+import { coverImageUrl, normalizeProductImages } from './product-image.js';
 
 describe('product images', () => {
+  it('picks the variant image before the product image, preferring thumbnails', () => {
+    const variant = { url: 'https://cdn.test/v.png', alt: '' };
+    const product = {
+      url: 'https://cdn.test/p.png',
+      alt: '',
+      thumbnailUrl: 'https://cdn.test/p-thumb.webp',
+    };
+    expect(coverImageUrl([variant], [product])).toBe('https://cdn.test/v.png');
+    expect(coverImageUrl([], [product])).toBe('https://cdn.test/p-thumb.webp');
+    expect(coverImageUrl([], [])).toBeNull();
+  });
+
   it('canonicalizes URLs, retains order and defaults alternative text', () => {
     expect(
       normalizeProductImages([

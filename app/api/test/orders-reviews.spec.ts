@@ -33,6 +33,7 @@ function order(id: string, status: OrderStatus, variants = ['v1', 'v2']): Order 
       productName: 'Áo thun',
       variantName: `Size ${variantId}`,
       sku: `SKU-${variantId}`,
+      imageUrl: null,
       quantity: 1,
       unitPriceAmount: 100,
       lineTotalAmount: 100,

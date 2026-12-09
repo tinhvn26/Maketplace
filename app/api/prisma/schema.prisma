@@ -384,6 +384,7 @@ model OrderLine {
   productName     String
   variantName     String
   sku             String
+  imageUrl        String?
   quantity        Int
   unitPriceAmount Int
   lineTotalAmount Int
