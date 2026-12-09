@@ -143,3 +143,8 @@ function isSqliteContention(error: unknown): boolean {
     cause?.originalCode === 'SQLITE_LOCKED'
   );
 }
+// SQLite orders by code point, which puts Đ after Z.
+const vietnamese = new Intl.Collator('vi');
+export function byVietnameseName<T extends { name: string }>(rows: T[]): T[] {
+  return rows.sort((left, right) => vietnamese.compare(left.name, right.name));
+}

@@ -113,17 +113,11 @@ export function ProductDetail({
 
       <div className="min-w-0">
         <h1 className="text-xl leading-snug font-semibold text-zinc-900 sm:text-2xl">{product.name}</h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          {brandName && (
-            <>
-              Thương hiệu: <span className="text-zinc-900">{brandName}</span>
-              <span aria-hidden className="mx-2 text-zinc-300">
-                |
-              </span>
-            </>
-          )}
-          SKU: <span className="text-zinc-900 tabular-nums">{variant?.sku ?? "—"}</span>
-        </p>
+        {brandName && (
+          <p className="mt-2 text-sm text-zinc-600">
+            Thương hiệu: <span className="text-zinc-900">{brandName}</span>
+          </p>
+        )}
 
         <p className="mt-4 rounded bg-zinc-50 px-4 py-3 text-xl font-semibold text-brand tabular-nums lg:text-3xl" aria-live="polite">
           {variant ? formatVnd(variant.priceAmount) : priceRange(product)}

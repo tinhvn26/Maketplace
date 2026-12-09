@@ -60,6 +60,11 @@ type SummaryRow = {
   publishedAt: Date | number | string | null;
 };
 
+const variantOrder = [
+  { position: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.CatalogVariantOrderByWithRelationInput[];
+
 @Injectable()
 export class PrismaProductRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -67,7 +72,7 @@ export class PrismaProductRepository {
   async findProductById(id: string): Promise<ProductSnapshot | null> {
     const row = await this.prisma.catalogProduct.findUnique({
       where: { id },
-      include: { variants: { orderBy: { id: 'asc' } } },
+      include: { variants: { orderBy: variantOrder } },
     });
     return row ? toProductSnapshot(row) : null;
   }
@@ -81,7 +86,7 @@ export class PrismaProductRepository {
         OR: [{ shopId: null }, { shop: sellableShopWhere }],
       },
       include: {
-        variants: { where: { isActive: true }, orderBy: { id: 'asc' } },
+        variants: { where: { isActive: true }, orderBy: variantOrder },
       },
     });
     return row ? toProductSnapshot(row) : null;
@@ -225,7 +230,7 @@ export class PrismaProductRepository {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.catalogProduct.findMany({
         where,
-        include: { variants: { orderBy: { id: 'asc' } } },
+        include: { variants: { orderBy: variantOrder } },
         orderBy: this.productOrder(query),
         skip: (query.page - 1) * query.limit,
         take: query.limit,
@@ -254,15 +259,19 @@ export class PrismaProductRepository {
             minPriceAmount: this.startingPrice(variants),
             variants: {
               create: variants.map(
-                ({ attributes, images: variantImages, ...variant }) => ({
+                (
+                  { attributes, images: variantImages, ...variant },
+                  position,
+                ) => ({
                   ...variant,
+                  position,
                   attributes: catalogJson(attributes),
                   images: catalogJson(variantImages ?? []),
                 }),
               ),
             },
           },
-          include: { variants: { orderBy: { id: 'asc' } } },
+          include: { variants: { orderBy: variantOrder } },
         });
         await syncCatalogMedia(tx, product);
         const result = toProductSnapshot(row);
@@ -299,7 +308,7 @@ export class PrismaProductRepository {
     await tx.$executeRaw`UPDATE "CatalogProduct" SET "version" = "version" WHERE "id" = ${product.id}`;
     const before = await tx.catalogProduct.findUnique({
       where: { id: product.id },
-      include: { variants: { orderBy: { id: 'asc' } } },
+      include: { variants: { orderBy: variantOrder } },
     });
     if (!before) throw new CatalogNotFoundError('Không tìm thấy sản phẩm');
     if (before.version !== expectedVersion)
@@ -366,7 +375,7 @@ export class PrismaProductRepository {
       }))
     )
       throw new CatalogConflictError('Biến thể thuộc sản phẩm khác');
-    for (const variant of product.variants) {
+    for (const [position, variant] of product.variants.entries()) {
       const previous = existing.get(variant.id);
       if (previous && previous.sku !== variant.sku)
         throw new CatalogConflictError('Không thể đổi SKU của biến thể');
@@ -378,6 +387,7 @@ export class PrismaProductRepository {
         isActive: variant.isActive,
         attributes: catalogJson(variant.attributes),
         images: catalogJson(variant.images ?? []),
+        position,
       };
       if (!previous)
         await tx.catalogVariant.create({
@@ -387,6 +397,7 @@ export class PrismaProductRepository {
         previous.name !== next.name ||
         previous.priceAmount !== next.priceAmount ||
         previous.isActive !== next.isActive ||
+        previous.position !== next.position ||
         JSON.stringify(previous.attributes) !==
           JSON.stringify(next.attributes) ||
         JSON.stringify(previous.images) !== JSON.stringify(next.images)
@@ -422,7 +433,7 @@ export class PrismaProductRepository {
     const result = toProductSnapshot(
       await tx.catalogProduct.findUniqueOrThrow({
         where: { id: product.id },
-        include: { variants: { orderBy: { id: 'asc' } } },
+        include: { variants: { orderBy: variantOrder } },
       }),
     );
     await auditCatalog(

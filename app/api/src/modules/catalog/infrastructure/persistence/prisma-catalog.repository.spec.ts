@@ -37,6 +37,7 @@ describe('PrismaCatalogRepository with SQLite', () => {
     productVersion: number;
     prices: Array<number | null>;
     search: string;
+    variantOrder: string[];
   };
   const now = new Date('2026-10-27T03:00:00.000Z');
   const CONTEXT = {
@@ -150,6 +151,7 @@ describe('PrismaCatalogRepository with SQLite', () => {
           where: { id: 'legacy-active' },
         })
       ).searchText,
+      variantOrder: legacyProduct!.variants.map((row) => row.id),
     };
   });
 
@@ -211,6 +213,7 @@ describe('PrismaCatalogRepository with SQLite', () => {
       productVersion: 7,
       prices: [150, null],
       search: 'ca phe dac biet legacy-active',
+      variantOrder: ['legacy-low', 'legacy-high', 'legacy-zero'],
     });
   });
 
@@ -457,6 +460,27 @@ describe('PrismaCatalogRepository with SQLite', () => {
     ).rejects.toThrow();
   });
 
+  it('keeps variants in the order they were added', async () => {
+    const created = await repository.createProduct(
+      product('ordered-product', {
+        variants: [variant('order-s'), variant('order-m'), variant('order-l')],
+      }),
+      CONTEXT,
+    );
+    const saved = await repository.saveProduct(
+      { ...created, variants: [...created.variants, variant('order-a')] },
+      created.version,
+      CONTEXT,
+    );
+    const order = ['order-s', 'order-m', 'order-l', 'order-a'];
+    expect(saved.variants.map((row) => row.id)).toEqual(order);
+    expect(
+      (await repository.findProductById('ordered-product'))!.variants.map(
+        (row) => row.id,
+      ),
+    ).toEqual(order);
+  });
+
   it('updates only changed variants and records the baseline/actor atomically', async () => {
     const before = await repository.createProduct(
       product('delta-product', {
@@ -629,17 +653,16 @@ describe('PrismaCatalogRepository with SQLite', () => {
     expect(await repository.findPublishedProductBySlug(live.slug)).toBeNull();
   });
 
-  it('persists empty draft aggregates and lists categories in name order', async () => {
-    const another = await repository.createCategory(
-      {
-        id: 'category-two',
-        name: 'Bakery',
-        slug: 'bakery',
-        version: 0,
-        createdAt: now,
-      },
-      CONTEXT,
-    );
+  it('persists empty draft aggregates and lists categories in Vietnamese name order', async () => {
+    for (const [id, name] of [
+      ['category-two', 'Bakery'],
+      ['category-electronics', 'Điện tử'],
+      ['category-fashion', 'Thời trang'],
+    ])
+      await repository.createCategory(
+        { id, name, slug: id, version: 0, createdAt: now },
+        CONTEXT,
+      );
     const saved = await repository.createProduct(
       product('new-product'),
       CONTEXT,
@@ -647,7 +670,9 @@ describe('PrismaCatalogRepository with SQLite', () => {
     expect(saved).toEqual(product('new-product'));
     expect(await repository.findProductById(saved.id)).toEqual(saved);
     expect(await repository.findCategoryById(category.id)).toEqual(category);
-    expect(await repository.listCategories()).toEqual([another, category]);
+    expect(
+      (await repository.listCategories()).map((row) => row.name),
+    ).toEqual(['Bakery', 'Coffee', 'Điện tử', 'Thời trang']);
   });
 
   it('maps category and product slug uniqueness to catalog conflicts', async () => {

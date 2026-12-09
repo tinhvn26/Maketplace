@@ -11,16 +11,21 @@ import {
   assertCatalogWrite,
   auditCatalog,
 } from '../integrations/catalog-integrity.js';
-import { retryCatalogWrite } from './catalog-persistence.shared.js';
+import {
+  byVietnameseName,
+  retryCatalogWrite,
+} from './catalog-persistence.shared.js';
 
 @Injectable()
 export class PrismaBrandRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listBrands(): Promise<Brand[]> {
-    return this.prisma.catalogBrand.findMany({
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    });
+    return byVietnameseName(
+      await this.prisma.catalogBrand.findMany({
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      }),
+    );
   }
   async findBrandById(id: string): Promise<Brand | null> {
     return this.prisma.catalogBrand.findUnique({ where: { id } });

@@ -336,7 +336,9 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
   ): Promise<ProductSnapshot> {
     const row = await tx.catalogProduct.findUniqueOrThrow({
       where: { id },
-      include: { variants: true },
+      include: {
+        variants: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
+      },
     });
     return Product.restore({
       ...row,

@@ -155,6 +155,7 @@ model CatalogVariant {
   priceAmount Int
   currency    String           @default("VND")
   isActive    Boolean          @default(true)
+  position    Int              @default(0)
   attributes  Json             @default("{}")
   images      Json             @default("[]")
   product     CatalogProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)

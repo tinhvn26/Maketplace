@@ -19,6 +19,7 @@ import {
 } from '../integrations/catalog-integrity.js';
 import {
   persistedAttributes,
+  byVietnameseName,
   retryCatalogWrite,
   toCategory,
 } from './catalog-persistence.shared.js';
@@ -28,11 +29,13 @@ export class PrismaCategoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listCategories(): Promise<Category[]> {
-    return (
-      await this.prisma.catalogCategory.findMany({
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      })
-    ).map((row) => toCategory(row));
+    return byVietnameseName(
+      (
+        await this.prisma.catalogCategory.findMany({
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        })
+      ).map((row) => toCategory(row)),
+    );
   }
   async findCategoryById(id: string): Promise<Category | null> {
     const row = await this.prisma.catalogCategory.findUnique({ where: { id } });
