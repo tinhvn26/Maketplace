@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-// Categories have no image in the API; the demo categories get a fixed icon, anything else its initial.
+// Categories have no image in the API; known slugs get a fixed icon, anything else its initial.
 const icons: Record<string, LucideIcon> = {
   "thoi-trang": Shirt,
   "ao-quan": Shirt,

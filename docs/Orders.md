@@ -58,6 +58,14 @@ Base URL và quy ước chung: [API.md](./API.md), [backend.md](./backend.md#3-q
 | GET | /orders | status?, page?, limit? | 200 trang order của mình |
 | GET | /orders/:id | | 200 order |
 | POST | /orders/:id/cancel | version, reason? | 200 order |
+| POST | /orders/:id/reviews | variantId, rating (1-5), comment? (≤ 1000 ký tự) | 201 `{variantId, rating, comment, createdAt}` |
+| GET | /orders/:id/reviews | | 200 các đánh giá của mình trên order này |
+
+**Đánh giá sản phẩm.** Chỉ người mua của order, khi order đã `DELIVERED`, và mỗi dòng (variant) của order một lần. Không sửa hay xoá được. Danh sách công khai không cần đăng nhập:
+
+| Method | Path | Query | Kết quả |
+|---|---|---|---|
+| GET | /reviews | productId, page?, limit? | 200 `{average, total, page, limit, items[]}`, mới nhất trước. `average` làm tròn 1 chữ số, `null` khi chưa có đánh giá. Mỗi item: `id, rating, comment, variantName, reviewer, createdAt`; `reviewer` chỉ giữ chữ đầu và chữ cuối của tên (`L***a`) |
 
 ### Chủ shop (và ADMIN)
 
@@ -140,7 +148,8 @@ Dạng `{statusCode, message, error, code}`. Lỗi validation của DTO có `mes
 | 403 / 404 | (lỗi của Shops) | Không phải chủ shop / shop không tồn tại |
 | 404 | `ORDER_NOT_FOUND` | Order không tồn tại, của người khác, hoặc ngoài phạm vi shop |
 | 409 | `ORDER_VERSION_CONFLICT` | Version cũ, hoặc Inventory/Catalog mất race ghi (`Inventory is busy; retry`): tải lại order rồi thử lại |
-| 409 | `ORDER_STATE_CONFLICT` | Chuyển trạng thái không hợp lệ; huỷ khi hàng đã xuất kho |
+| 409 | `ORDER_STATE_CONFLICT` | Chuyển trạng thái không hợp lệ; huỷ khi hàng đã xuất kho; đánh giá order chưa giao |
+| 409 | `ORDER_ALREADY_REVIEWED` | Dòng này của order đã được đánh giá |
 | 409 | `ORDER_IDEMPOTENCY_CONFLICT` | Cùng `idempotencyKey` nhưng khác nội dung |
 | 409 | `ORDER_PRICE_CHANGED` | Giá hoặc phiên bản sản phẩm đã đổi so với `expectedUnitPriceAmount` |
 | 409 | `ORDER_ITEM_UNAVAILABLE` | Variant không còn bán (hoặc không tồn tại) |
@@ -150,7 +159,7 @@ Dạng `{statusCode, message, error, code}`. Lỗi validation của DTO có `mes
 
 ## 7. Khe hở đã biết
 
-Các điểm sau được chấp nhận có chủ đích, đánh dấu `shortcut:` trong code.
+Các điểm sau được chấp nhận có chủ đích. Code không còn comment đánh dấu, nên danh sách này là nơi ghi nhận duy nhất.
 
 - **Race huỷ và confirm** (`application/shared/order-transition.ts`). Bước gọi Inventory chạy trước compare-and-set của order. Nếu người mua huỷ và `release` xong, rồi chủ shop confirm commit trước khi người mua ghi, order thành CONFIRMED trong khi hàng đã được trả. Khi đó `ship` lỗi `ORDER_STOCK_EXPIRED`; chủ shop/ADMIN huỷ order để sửa. Nâng cấp bằng khoá theo order hoặc job đối soát nếu gặp thực tế.
 - **Crash giữa lúc đặt hàng** (`application/checkout/order-checkout.service.ts`). Process chết sau khi lưu order và trước khi confirm hold để lại order PLACED với hold ACTIVE. Hold hết hạn sau TTL, chủ shop confirm gặp `ORDER_STOCK_EXPIRED` và phải huỷ. Nâng cấp bằng job quét order PLACED có hold hết hạn.

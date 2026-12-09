@@ -11,6 +11,7 @@ import {
   OrderConflictError,
   OrderVersionConflictError,
 } from '../../domain/errors/order.errors.js';
+import { PrismaOrderReviewStore } from './prisma-order-review.store.js';
 import { PrismaOrderStore } from './prisma-order.store.js';
 
 function repositories(
@@ -18,6 +19,7 @@ function repositories(
 ): OrderRepositories {
   return {
     orders: new PrismaOrderStore(db),
+    reviews: new PrismaOrderReviewStore(db),
     access: {
       isActiveAccount: async (actor) =>
         (await findActiveAccount(db, actor)) !== null,

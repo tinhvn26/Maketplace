@@ -3,6 +3,7 @@ import type {
   OrderRepositories,
   OrderUnitOfWork,
 } from '../../src/modules/orders/application/ports/order-unit-of-work.js';
+import type { OrderReview } from '../../src/modules/orders/domain/entities/order-review.js';
 import type { Order } from '../../src/modules/orders/domain/entities/order.js';
 import {
   OrderConflictError,
@@ -14,6 +15,8 @@ export class InMemoryOrders implements OrderUnitOfWork {
   orders = new Map<string, Order>();
   shops = new Map<string, { ownerId: string; sellable: boolean }>();
   inactiveUsers = new Set<string>();
+  reviews: OrderReview[] = [];
+  userNames = new Map<string, string>();
   beforeNextRun?: () => void;
 
   async run<T>(work: (tx: OrderRepositories) => Promise<T>): Promise<T> {
@@ -23,6 +26,7 @@ export class InMemoryOrders implements OrderUnitOfWork {
     const before = {
       checkouts: new Map(this.checkouts),
       orders: new Map(this.orders),
+      reviews: [...this.reviews],
     };
     try {
       return await work(this.repositories());
@@ -88,6 +92,35 @@ export class InMemoryOrders implements OrderUnitOfWork {
           const saved = { ...order, version: expectedVersion + 1 };
           state.orders.set(saved.id, saved);
           return saved;
+        },
+      },
+      reviews: {
+        async insert(review) {
+          state.reviews.push(review);
+        },
+        async listByOrder(orderId) {
+          return state.reviews.filter((r) => r.orderId === orderId);
+        },
+        async listByProduct({ productId, page, limit }) {
+          const rows = state.reviews
+            .filter((r) => r.productId === productId)
+            .reverse()
+            .map((r) => ({
+              ...r,
+              variantName:
+                state.orders
+                  .get(r.orderId)
+                  ?.lines.find((line) => line.variantId === r.variantId)
+                  ?.variantName ?? '',
+              buyerName: state.userNames.get(r.buyerId) ?? '',
+            }));
+          return {
+            items: rows.slice((page - 1) * limit, page * limit),
+            total: rows.length,
+            average: rows.length
+              ? rows.reduce((sum, r) => sum + r.rating, 0) / rows.length
+              : null,
+          };
         },
       },
       access: {

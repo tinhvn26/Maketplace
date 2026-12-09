@@ -26,6 +26,7 @@ model User {
   shops           Shop[]
   orderCheckouts  OrderCheckout[]
   orders          Order[]
+  orderReviews    OrderReview[]
 
   @@index([deletedAt])
   @@index([role, status, deletedAt])
@@ -135,6 +136,7 @@ model CatalogProduct {
   brand          CatalogBrand?    @relation(fields: [brandId], references: [id], onDelete: Restrict)
   variants       CatalogVariant[]
   reviews        CatalogReview[]
+  buyerReviews   OrderReview[]
 
   @@index([status, createdAt, id])
   @@index([categoryId, status])
@@ -388,7 +390,25 @@ model OrderLine {
   productVersion  Int
   order           Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   variant         CatalogVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  review          OrderReview?
 
   @@unique([orderId, variantId])
   @@unique([orderId, position])
+}
+
+model OrderReview {
+  id        String         @id
+  orderId   String
+  variantId String
+  productId String
+  buyerId   String
+  rating    Int
+  comment   String?
+  createdAt DateTime
+  line      OrderLine      @relation(fields: [orderId, variantId], references: [orderId, variantId], onDelete: Restrict)
+  product   CatalogProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  buyer     User           @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, variantId])
+  @@index([productId, createdAt])
 }

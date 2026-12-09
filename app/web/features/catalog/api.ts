@@ -81,6 +81,21 @@ export interface Shop {
   createdAt: string;
 }
 
+export interface ProductReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  variantName: string;
+  reviewer: string;
+  createdAt: string;
+}
+
+export interface ProductReviewPage {
+  average: number | null;
+  total: number;
+  items: ProductReview[];
+}
+
 export interface Page<T> {
   items: T[];
   total: number;
@@ -146,6 +161,15 @@ export async function getShop(id: string): Promise<Shop | null> {
   const result = await callApi<Shop>(`/shops/${id}`);
   if (!result.ok && (result.status === 404 || result.status === 400)) return null;
   return unwrap(result, "shop");
+}
+
+/** The newest reviews; null when they cannot be loaded, so the product page still renders. */
+export async function getProductReviews(productId: string): Promise<ProductReviewPage | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", `reviews:${productId}`);
+  const result = await callApi<ProductReviewPage>(`/reviews?productId=${encodeURIComponent(productId)}&limit=10`);
+  return result.ok ? result.data : null;
 }
 
 /**

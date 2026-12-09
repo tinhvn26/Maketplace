@@ -95,6 +95,7 @@ export async function createIdentityTestApp(imports: Type<unknown>[] = []) {
       };
     },
     async reset() {
+      await prisma.orderReview.deleteMany();
       await prisma.orderLine.deleteMany();
       await prisma.order.deleteMany();
       await prisma.orderCheckout.deleteMany();

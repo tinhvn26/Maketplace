@@ -1,4 +1,5 @@
 import type { ShopActor } from '../../../shops/contracts/shops.api.js';
+import type { OrderReview } from '../../domain/entities/order-review.js';
 import type { Order, OrderStatus } from '../../domain/entities/order.js';
 
 export const ORDER_UNIT_OF_WORK = Symbol('ORDER_UNIT_OF_WORK');
@@ -39,9 +40,30 @@ export interface OrderAccessReader {
   ): Promise<{ ownerId: string; sellable: boolean } | null>;
 }
 
+export interface ProductReviewRecord extends OrderReview {
+  variantName: string;
+  buyerName: string;
+}
+
+export interface OrderReviewStore {
+  insert(review: OrderReview): Promise<void>;
+  listByOrder(orderId: string): Promise<OrderReview[]>;
+  /** Newest first; average is over all of the product's reviews, null when there are none. */
+  listByProduct(query: {
+    productId: string;
+    page: number;
+    limit: number;
+  }): Promise<{
+    items: ProductReviewRecord[];
+    total: number;
+    average: number | null;
+  }>;
+}
+
 export interface OrderRepositories {
   orders: OrderStore;
   access: OrderAccessReader;
+  reviews: OrderReviewStore;
 }
 
 export interface OrderUnitOfWork {

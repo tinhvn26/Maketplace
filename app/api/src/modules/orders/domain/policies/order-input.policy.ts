@@ -111,3 +111,19 @@ export function orderStatus(value: unknown): OrderStatus {
     return fail('status không hợp lệ');
   return value as OrderStatus;
 }
+
+export function reviewInput(raw: {
+  variantId: unknown;
+  rating: unknown;
+  comment?: unknown;
+}) {
+  const comment =
+    raw.comment === undefined || raw.comment === null
+      ? null
+      : text(raw.comment, 'comment', 0, 1000) || null;
+  return {
+    variantId: text(raw.variantId, 'variantId', 1, 100),
+    rating: int(raw.rating, 'rating', 1, 5),
+    comment,
+  };
+}

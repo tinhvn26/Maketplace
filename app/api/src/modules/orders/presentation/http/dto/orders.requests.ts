@@ -135,3 +135,43 @@ export class AdminOrderListQuery extends OrderListQuery {
   @IsUUID('4', uuid)
   buyerId?: string;
 }
+
+export class ReviewOrderLineRequest {
+  @IsUUID('4', uuid)
+  variantId!: string;
+
+  @IsInt({ message: 'rating phải là số nguyên.' })
+  @Min(1, { message: 'rating phải lớn hơn hoặc bằng $constraint1.' })
+  @Max(5, { message: 'rating phải nhỏ hơn hoặc bằng $constraint1.' })
+  rating!: number;
+
+  @ValidateIf(nullable)
+  @IsString({ message: 'comment phải là chuỗi ký tự.' })
+  @MaxLength(1000, {
+    message: 'comment không được vượt quá $constraint1 ký tự.',
+  })
+  comment?: string | null;
+}
+
+export class ProductReviewQuery {
+  @IsString({ message: 'productId phải là chuỗi ký tự.' })
+  @IsNotEmpty({ message: 'productId không được để trống.' })
+  @MaxLength(100, {
+    message: 'productId không được vượt quá $constraint1 ký tự.',
+  })
+  productId!: string;
+
+  @ValidateIf(optional)
+  @Type(() => Number)
+  @IsInt({ message: 'page phải là số nguyên.' })
+  @Min(1, { message: 'page phải lớn hơn hoặc bằng $constraint1.' })
+  @Max(2147483647, { message: 'page phải nhỏ hơn hoặc bằng $constraint1.' })
+  page?: number;
+
+  @ValidateIf(optional)
+  @Type(() => Number)
+  @IsInt({ message: 'limit phải là số nguyên.' })
+  @Min(1, { message: 'limit phải lớn hơn hoặc bằng $constraint1.' })
+  @Max(100, { message: 'limit phải nhỏ hơn hoặc bằng $constraint1.' })
+  limit?: number;
+}

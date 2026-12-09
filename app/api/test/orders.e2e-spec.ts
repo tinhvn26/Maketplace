@@ -240,6 +240,53 @@ describe('Orders', () => {
     expect(hidden.body.code).toBe('ORDER_NOT_FOUND');
   });
 
+  it('lets the buyer review delivered lines once and lists them publicly', async () => {
+    const { shop } = await place();
+    const review = (body: object, token = buyer) =>
+      post(`/orders/${shop.id}/reviews`, token, body);
+    const reviewBody = { variantId: shopVariant, rating: 4, comment: 'Ổn' };
+
+    expect((await review(reviewBody).expect(409)).body.code).toBe(
+      'ORDER_STATE_CONFLICT',
+    );
+    for (const [action, version] of [
+      ['confirm', 0],
+      ['ship', 1],
+      ['deliver', 2],
+    ] as const)
+      await post(sellerOrders(`/${shop.id}/${action}`), seller, {
+        version,
+      }).expect(200);
+
+    await review({ ...reviewBody, rating: 6 }).expect(400);
+    await review({ ...reviewBody, extra: true }).expect(400);
+    await review(reviewBody, other).expect(404);
+    await review({ ...reviewBody, variantId: platformVariant }).expect(404);
+    expect((await review(reviewBody).expect(201)).body).toMatchObject({
+      variantId: shopVariant,
+      rating: 4,
+      comment: 'Ổn',
+    });
+    expect((await review(reviewBody).expect(409)).body.code).toBe(
+      'ORDER_ALREADY_REVIEWED',
+    );
+
+    const mine = await get(`/orders/${shop.id}/reviews`, buyer).expect(200);
+    expect(mine.body).toHaveLength(1);
+    await get(`/orders/${shop.id}/reviews`, other).expect(404);
+
+    const listed = await get('/reviews?productId=prod-mine').expect(200);
+    expect(listed.body).toMatchObject({ average: 4, total: 1, page: 1 });
+    expect(listed.body.items[0]).toMatchObject({
+      rating: 4,
+      comment: 'Ổn',
+      variantName: 'prod-mine',
+      reviewer: expect.stringContaining('***'),
+    });
+    expect(listed.body.items[0]).not.toHaveProperty('buyerId');
+    await get('/reviews').expect(400);
+  });
+
   it('lets the buyer cancel and gives the stock back', async () => {
     const { shop } = await place();
     expect(await shopStock()).toMatchObject({ reserved: 2 });

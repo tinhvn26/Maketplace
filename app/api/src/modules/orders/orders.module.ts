@@ -15,10 +15,12 @@ import { OrderBuyerService } from './application/buyer/order-buyer.service.js';
 import { OrderCheckoutService } from './application/checkout/order-checkout.service.js';
 import { OrderFulfilmentService } from './application/fulfilment/order-fulfilment.service.js';
 import { ORDER_UNIT_OF_WORK } from './application/ports/order-unit-of-work.js';
+import { OrderReviewService } from './application/reviews/order-review.service.js';
 import type { OrderUnitOfWork } from './application/ports/order-unit-of-work.js';
 import { PrismaOrderUnitOfWork } from './infrastructure/persistence/prisma-order-unit-of-work.js';
 import { AdminOrdersController } from './presentation/http/controllers/admin-orders.controller.js';
 import { OrdersController } from './presentation/http/controllers/orders.controller.js';
+import { ReviewsController } from './presentation/http/controllers/reviews.controller.js';
 import { SellerOrdersController } from './presentation/http/controllers/seller-orders.controller.js';
 import { OrdersExceptionFilter } from './presentation/http/filters/orders-exception.filter.js';
 import { OrdersAuthenticatedGuard } from './presentation/http/guards/orders-authenticated.guard.js';
@@ -38,6 +40,7 @@ const clock = { now: () => new Date() };
     OrdersController,
     SellerOrdersController,
     AdminOrdersController,
+    ReviewsController,
   ],
   providers: [
     { provide: ORDER_UNIT_OF_WORK, useClass: PrismaOrderUnitOfWork },
@@ -67,6 +70,12 @@ const clock = { now: () => new Date() };
         shops: ShopAccess,
         reservations: InventoryReservations,
       ) => new OrderFulfilmentService(unitOfWork, shops, reservations, clock),
+    },
+    {
+      provide: OrderReviewService,
+      inject: [ORDER_UNIT_OF_WORK],
+      useFactory: (unitOfWork: OrderUnitOfWork) =>
+        new OrderReviewService(unitOfWork, ids, clock),
     },
     OrdersAuthenticatedGuard,
     OrdersExceptionFilter,

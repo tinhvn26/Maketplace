@@ -122,6 +122,7 @@ Response `202` của forgot-password và verification-request luôn là `{"messa
   | recovery, verification, change-email | 5/15 phút |
   | Identity còn lại | 120/phút |
   | Đặt hàng (`POST /orders`) | 10/phút |
+  | Gửi đánh giá (`POST /orders/:id/reviews`) | 10/phút |
   | Upload ảnh (`POST /media/assets`) | 30/phút |
 
   Gắn `@Throttle({ default: { limit, ttl } })` lên controller hoặc handler; guard toàn cục `RateLimitGuard` của Identity chỉ đếm route có decorator này. `PrismaRateLimitStore` hiện thực `ThrottlerStorage` để bộ đếm không mất khi restart và dùng chung giữa các process. Response của route bị giới hạn có thêm header `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. Đọc catalog không bị giới hạn: web gọi chúng qua cache phía server, không kèm IP khách, nên mọi người dùng sẽ chung một bộ đếm.

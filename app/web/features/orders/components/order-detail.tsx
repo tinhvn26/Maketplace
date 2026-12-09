@@ -3,16 +3,21 @@ import { notFound } from "next/navigation";
 import { Check, ChevronLeft, MapPin } from "lucide-react";
 import { getShop } from "@/features/catalog/api";
 import { formatVnd } from "@/shared/lib/money";
+import { Stars } from "@/shared/ui/stars";
 import { CANCELLED_BY_LABEL } from "../orders";
-import { getMyOrder } from "../api";
+import { getMyOrder, getMyOrderReviews } from "../api";
 import { formatDateTime, OrderLines, orderNumber, ShopLabel, StatusBadge } from "./order-parts";
 import { CancelOrder } from "./cancel-order";
+import { ReviewLine } from "./review-line";
 
 export async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const order = await getMyOrder(id);
   if (!order) notFound();
-  const shop = order.shopId ? await getShop(order.shopId) : null;
+  const [shop, reviews] = await Promise.all([
+    order.shopId ? getShop(order.shopId) : null,
+    order.status === "DELIVERED" ? getMyOrderReviews(order.id) : [],
+  ]);
 
   const steps = [
     { label: "Đã đặt hàng", at: order.createdAt },
@@ -112,6 +117,29 @@ export async function OrderDetail({ params }: { params: Promise<{ id: string }> 
           </div>
         </dl>
       </section>
+
+      {order.status === "DELIVERED" && (
+        <section aria-labelledby="review-heading" className="rounded border border-zinc-200 bg-white p-4 sm:p-5">
+          <h2 id="review-heading" className="font-semibold text-zinc-900">
+            Đánh giá sản phẩm
+          </h2>
+          <ul className="divide-y divide-zinc-100">
+            {order.lines.map((line) => {
+              const review = reviews.find((item) => item.variantId === line.variantId);
+              return (
+                <li key={line.variantId} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="text-zinc-900">{line.productName}</p>
+                    <p className="text-zinc-500">{line.variantName}</p>
+                    {review?.comment && <p className="mt-1 whitespace-pre-line text-zinc-700">{review.comment}</p>}
+                  </div>
+                  {review ? <Stars rating={review.rating} /> : <ReviewLine orderId={order.id} line={line} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

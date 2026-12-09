@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ChevronRight, Store } from "lucide-react";
 import { flattenCategories, getAvailability, getBrands, getCategoryTree, getProduct, getShop, type AttributeDefinition, type PublicProduct } from "../api";
 import { ProductDetail } from "./product-detail";
+import { ProductReviews } from "./product-reviews";
 
 export async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
   const product = await getProduct((await params).slug);
@@ -72,6 +73,8 @@ export async function ProductView({ params }: { params: Promise<{ slug: string }
         </h2>
         <p className="max-w-prose text-sm leading-6 whitespace-pre-line text-zinc-800">{product.description || "Người bán chưa thêm mô tả."}</p>
       </section>
+
+      <ProductReviews productId={product.id} />
     </div>
   );
 }

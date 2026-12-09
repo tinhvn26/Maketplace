@@ -31,6 +31,13 @@ export interface OrderLine {
   lineTotalAmount: number;
 }
 
+export interface OrderReview {
+  variantId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   checkoutId: string;
@@ -69,6 +76,7 @@ const codeMessages: Record<string, string> = {
   // Same key, different content: the first attempt was recorded, so the order exists.
   ORDER_IDEMPOTENCY_CONFLICT: "Đơn hàng này đã được đặt trước đó. Kiểm tra trong Đơn mua trước khi đặt lại.",
   ORDER_NOT_FOUND: "Không tìm thấy đơn hàng.",
+  ORDER_ALREADY_REVIEWED: "Bạn đã đánh giá sản phẩm này rồi.",
 };
 
 export function orderErrorMessage(failure: ApiFailure): string {

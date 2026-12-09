@@ -85,3 +85,11 @@ export class OrderStockExpiredError extends OrderConflictError {
     this.name = 'OrderStockExpiredError';
   }
 }
+
+export class OrderAlreadyReviewedError extends OrderConflictError {
+  override readonly code = 'ORDER_ALREADY_REVIEWED';
+  constructor(message = 'Bạn đã đánh giá sản phẩm này') {
+    super(message);
+    this.name = 'OrderAlreadyReviewedError';
+  }
+}

@@ -1,9 +1,9 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { api } from "@/shared/api/client";
 import { field, type FormState } from "@/shared/lib/form-state";
-import { orderErrorMessage, type Order } from "./orders";
+import { orderErrorMessage, type Order, type OrderReview } from "./orders";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -19,4 +19,22 @@ export async function cancelOrder(_state: FormState, form: FormData): Promise<Fo
   if (!result.ok) return { error: orderErrorMessage(result), values: { reason } };
   refresh();
   return { success: "Đã huỷ đơn hàng." };
+}
+
+/** Buyer rates one line of a delivered order (1-5 stars, optional comment). */
+export async function reviewOrderLine(_state: FormState, form: FormData): Promise<FormState> {
+  const orderId = field(form, "orderId");
+  const productId = field(form, "productId");
+  const variantId = field(form, "variantId");
+  const rating = Number(field(form, "rating"));
+  const comment = field(form, "comment").trim();
+  if (!UUID.test(orderId) || !UUID.test(variantId) || !productId) return { error: "Yêu cầu không hợp lệ. Tải lại trang rồi thử lại." };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Hãy chọn số sao từ 1 đến 5.", values: { comment } };
+  if (comment.length > 1000) return { error: "Nhận xét tối đa 1000 ký tự.", values: { comment } };
+
+  const result = await api<OrderReview>(`/orders/${orderId}/reviews`, { method: "POST", body: { variantId, rating, comment: comment || undefined } });
+  if (!result.ok) return { error: orderErrorMessage(result), values: { comment } };
+  updateTag(`reviews:${productId}`);
+  refresh();
+  return { success: "Cảm ơn bạn đã đánh giá." };
 }
