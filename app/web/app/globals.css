@@ -15,3 +15,10 @@
 body {
   @apply bg-zinc-100 text-zinc-900;
 }
+
+/* Below md (48rem) the product page pins its buy bar to the bottom of the screen: keep the footer clear of it. */
+@media (width < 48rem) {
+  body:has([data-buy-bar]) {
+    padding-bottom: 6rem;
+  }
+}

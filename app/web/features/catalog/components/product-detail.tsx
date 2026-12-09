@@ -191,20 +191,35 @@ export function ProductDetail({
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" onClick={() => purchase("add")} disabled={!canBuy} className={buttonClass("outline", "gap-2 border-brand bg-brand-soft text-brand hover:bg-brand-soft/70")}>
-            <ShoppingCart aria-hidden className="size-5" strokeWidth={1.75} />
-            Thêm vào giỏ
-          </button>
-          <button type="button" onClick={() => purchase("buy")} disabled={!canBuy} className={buttonClass("primary", "min-w-36")}>
-            Mua ngay
-          </button>
+        {/* Phones: pinned to the bottom of the screen, messages above the buttons. globals.css keeps the footer clear of it. */}
+        <div
+          data-buy-bar
+          className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-zinc-200 bg-white px-4 py-3 shadow-[0_-4px_12px_rgb(0_0_0/0.06)] md:static md:z-auto md:mt-6 md:gap-0 md:border-0 md:p-0 md:shadow-none"
+        >
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => purchase("add")}
+              disabled={!canBuy}
+              className={buttonClass("soft", "flex-1 gap-2 md:flex-none")}
+            >
+              <ShoppingCart aria-hidden className="size-5" strokeWidth={1.75} />
+              Thêm vào giỏ
+            </button>
+            <button type="button" onClick={() => purchase("buy")} disabled={!canBuy} className={buttonClass("primary", "flex-1 md:min-w-36 md:flex-none")}>
+              Mua ngay
+            </button>
+          </div>
+          <p role="status" className={`flex items-center gap-1.5 text-sm text-green-700 max-md:order-first md:mt-2 ${added ? "" : "invisible max-md:hidden"}`}>
+            <CircleCheck aria-hidden className="size-4" strokeWidth={1.75} />
+            {added ? "Đã thêm vào giỏ hàng" : ""}
+          </p>
+          {!variant && (
+            <p className="text-sm text-zinc-500 max-md:order-first">
+              Chọn {groups.filter((g) => !selected[g.key]).map((g) => attributeLabel(g.key).toLowerCase()).join(", ")} để mua.
+            </p>
+          )}
         </div>
-        <p role="status" className={`mt-2 flex items-center gap-1.5 text-sm text-green-700 ${added ? "" : "invisible"}`}>
-          <CircleCheck aria-hidden className="size-4" strokeWidth={1.75} />
-          {added ? "Đã thêm vào giỏ hàng" : ""}
-        </p>
-        {!variant && <p className="text-sm text-zinc-500">Chọn {groups.filter((g) => !selected[g.key]).map((g) => attributeLabel(g.key).toLowerCase()).join(", ")} để mua.</p>}
       </div>
     </div>
   );

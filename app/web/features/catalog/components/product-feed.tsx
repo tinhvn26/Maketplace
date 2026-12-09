@@ -2,7 +2,7 @@ import { browseProducts } from "../api";
 import { LoadMore } from "./load-more";
 import { ProductGrid } from "./product-card";
 
-/** "Gợi ý hôm nay": newest products, with "Xem thêm" loading the next cursor page. */
+/** "Gợi ý hôm nay": newest products, with "Xem thêm" loading the next cursor page. Five columns: the category menu takes the rest. */
 export async function ProductFeed() {
   const firstPage = await browseProducts();
   return (
@@ -14,8 +14,8 @@ export async function ProductFeed() {
         <p className="rounded border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-600">Chưa có sản phẩm nào được bày bán.</p>
       ) : (
         <>
-          <ProductGrid products={firstPage.items} priorityCount={6} />
-          <LoadMore initialCursor={firstPage.hasNext ? firstPage.nextCursor : null} />
+          <ProductGrid products={firstPage.items} columns={5} priorityCount={5} />
+          <LoadMore initialCursor={firstPage.hasNext ? firstPage.nextCursor : null} columns={5} />
         </>
       )}
     </section>

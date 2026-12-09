@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ProductGrid } from "./product-card";
+import { ProductGrid, type GridColumns } from "./product-card";
 import { buttonClass } from "@/shared/ui/ui";
 import type { ProductSummary } from "../api";
 import { loadMoreProducts } from "../actions";
 
-export function LoadMore({ initialCursor }: { initialCursor: string | null }) {
+export function LoadMore({ initialCursor, columns }: { initialCursor: string | null; columns: GridColumns }) {
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [cursor, setCursor] = useState(initialCursor);
   const [failed, setFailed] = useState(false);
@@ -30,7 +30,7 @@ export function LoadMore({ initialCursor }: { initialCursor: string | null }) {
     <>
       {products.length > 0 && (
         <div className="mt-2 sm:mt-2.5">
-          <ProductGrid products={products} />
+          <ProductGrid products={products} columns={columns} />
         </div>
       )}
       {cursor && (

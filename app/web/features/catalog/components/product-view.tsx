@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronRight, Store } from "lucide-react";
-import { flattenCategories, getAvailability, getBrands, getCategoryTree, getProduct, getShop, type AttributeDefinition, type PublicProduct } from "../api";
+import { flattenCategories, getAvailability, getBrands, getCategoryTree, getProduct, getShop, searchProducts, type AttributeDefinition, type PublicProduct } from "../api";
+import { toProductsQuery } from "../search-params";
+import { ProductGrid } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { ProductReviews } from "./product-reviews";
 
@@ -75,7 +77,30 @@ export async function ProductView({ params }: { params: Promise<{ slug: string }
       </section>
 
       <ProductReviews productId={product.id} />
+
+      {shop && <ShopProducts shopId={shop.id} productId={product.id} />}
     </div>
+  );
+}
+
+/** The shop's newest products other than this one; nothing when it sells only this. */
+async function ShopProducts({ shopId, productId }: { shopId: string; productId: string }) {
+  const { items } = await searchProducts(toProductsQuery({ shopId, sort: "newest", page: 1, attrs: {} }, 7));
+  const others = items.filter((item) => item.id !== productId).slice(0, 6);
+  if (others.length === 0) return null;
+
+  return (
+    <section aria-labelledby="shop-products-heading" className="rounded border border-zinc-200 bg-white p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3 rounded bg-zinc-50 px-3 py-2">
+        <h2 id="shop-products-heading" className="text-sm font-semibold tracking-wide text-zinc-700 uppercase">
+          Sản phẩm khác của shop
+        </h2>
+        <Link href={`/shops/${shopId}`} className="shrink-0 text-sm font-medium text-brand hover:underline">
+          Xem tất cả
+        </Link>
+      </div>
+      <ProductGrid products={others} />
+    </section>
   );
 }
 

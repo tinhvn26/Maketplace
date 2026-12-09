@@ -27,11 +27,15 @@ const icons: Record<string, LucideIcon> = {
   "trang-tri": Flower2,
 };
 
-export function CategoryIcon({ slug, name }: { slug: string; name: string }) {
+export function CategoryIcon({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
   const Icon = icons[slug];
   return (
-    <span aria-hidden className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-      {Icon ? <Icon className="size-6" strokeWidth={1.75} /> : <span className="text-lg font-semibold">{name.charAt(0).toLocaleUpperCase("vi")}</span>}
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand ${compact ? "size-8" : "size-12"}`}>
+      {Icon ? (
+        <Icon className={compact ? "size-4" : "size-6"} strokeWidth={1.75} />
+      ) : (
+        <span className={`font-semibold ${compact ? "text-sm" : "text-lg"}`}>{name.charAt(0).toLocaleUpperCase("vi")}</span>
+      )}
     </span>
   );
 }

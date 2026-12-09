@@ -3,6 +3,8 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 const buttonTones = {
   primary: "bg-brand text-white hover:bg-brand-dark",
   outline: "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50",
+  // Its own tone: overriding outline's colours through `extra` loses to bg-white in the stylesheet.
+  soft: "border border-brand bg-brand-soft text-brand hover:bg-brand-soft/70",
   danger: "bg-red-700 text-white hover:bg-red-800",
 } as const;
 
