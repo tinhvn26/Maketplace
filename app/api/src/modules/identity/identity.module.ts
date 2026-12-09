@@ -4,10 +4,12 @@ import type { ConfigType } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MailModule } from '@nestjs/mail';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import authConfig from '../../config/auth.config.js';
 import identityMailConfig from '../../config/identity-mail.config.js';
 import { DatabaseModule } from '../../platform/database/database.module.js';
+import { PrismaService } from '../../platform/database/prisma.service.js';
 
 import { PASSWORD_HASHER } from './application/ports/password-hasher.js';
 import type { PasswordHasher } from './application/ports/password-hasher.js';
@@ -30,7 +32,6 @@ import type { IdentityLogger } from './application/ports/identity-logger.js';
 import type { EmailVerificationRequester } from './application/ports/email-verification-requester.js';
 import { ACCOUNT_ACTION_MESSAGE_BUILDER } from './application/ports/account-action-message-builder.js';
 import type { AccountActionMessageBuilder } from './application/ports/account-action-message-builder.js';
-import { RATE_LIMIT_STORE } from './application/ports/rate-limit-store.js';
 
 import { AuthService } from './application/auth/auth.service.js';
 import { UsersService } from './application/users/users.service.js';
@@ -59,7 +60,7 @@ import { UsersExceptionFilter } from './presentation/http/filters/users-exceptio
 import { AccountActionsExceptionFilter } from './presentation/http/filters/account-actions-exception.filter.js';
 import { AccessTokenGuard } from './presentation/http/guards/access-token.guard.js';
 import { AdminRoleGuard } from './presentation/http/guards/admin-role.guard.js';
-import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate-limit.guard.js';
+import { RateLimitGuard } from './presentation/http/guards/rate-limit.guard.js';
 
 @Module({
   imports: [
@@ -73,6 +74,15 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
       useFactory: identityMailOptions,
     }),
     DatabaseModule,
+    ThrottlerModule.forRootAsync({
+      imports: [DatabaseModule],
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => ({
+        throttlers: [{ ttl: 60_000, limit: 120 }],
+        storage: new PrismaRateLimitStore(prisma),
+        errorMessage: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+      }),
+    }),
   ],
   controllers: [
     AuthController,
@@ -148,7 +158,6 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
         ),
     },
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
-    { provide: RATE_LIMIT_STORE, useClass: PrismaRateLimitStore },
     {
       provide: IDENTITY_LOGGER,
       useFactory: () => new Logger(AuthService.name),
@@ -174,8 +183,7 @@ import { IdentityRateLimitGuard } from './presentation/http/guards/identity-rate
     AccountActionsExceptionFilter,
     AccessTokenGuard,
     AdminRoleGuard,
-    IdentityRateLimitGuard,
-    { provide: APP_GUARD, useExisting: IdentityRateLimitGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
   ],
   exports: [AuthService, AccessTokenGuard, AdminRoleGuard],
 })

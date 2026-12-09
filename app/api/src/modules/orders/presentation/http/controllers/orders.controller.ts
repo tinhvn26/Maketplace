@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { IdentityRateLimit } from '../../../../identity/contracts/identity.http.js';
+import { Throttle } from '@nestjs/throttler';
 import { OrderBuyerService } from '../../../application/buyer/order-buyer.service.js';
 import { OrderCheckoutService } from '../../../application/checkout/order-checkout.service.js';
 import type { OrderActor } from '../../../application/ports/order-unit-of-work.js';
@@ -37,7 +37,7 @@ export class OrdersController {
   ) {}
 
   @Post()
-  @IdentityRateLimit({ scope: 'orders.checkout', limit: 10 })
+  @Throttle({ default: { limit: 10 } })
   async place(
     @Body() input: PlaceOrderRequest,
     @CurrentOrderActor() actor: OrderActor,

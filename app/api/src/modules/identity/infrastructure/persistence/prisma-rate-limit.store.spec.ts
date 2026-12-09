@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -22,7 +23,6 @@ describe('PrismaRateLimitStore with SQLite', () => {
   let otherStore: PrismaRateLimitStore;
   let directory: string;
   const now = 1_000_000;
-  const input = { key: 'login:client', limit: 5, windowMs: 60_000, now };
 
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), 'marketplate-rate-limit-test-'));
@@ -78,49 +78,64 @@ describe('PrismaRateLimitStore with SQLite', () => {
     }
   });
 
+  const consume = (target: PrismaRateLimitStore, key = 'login:client') =>
+    target.increment(key, 60_000, 5);
+
+  afterEach(() => vi.restoreAllMocks());
+
   it('atomically counts concurrent requests from separate database connections', async () => {
-    const buckets = await Promise.all(
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    const records = await Promise.all(
       Array.from({ length: 12 }, (_, index) =>
-        (index % 2 === 0 ? store : otherStore).consume(input),
+        consume(index % 2 === 0 ? store : otherStore),
       ),
     );
-    expect(
-      buckets.filter((bucket) => bucket.count <= input.limit),
-    ).toHaveLength(5);
-    expect(Math.max(...buckets.map((bucket) => bucket.count))).toBe(6);
+    expect(records.filter((record) => !record.isBlocked)).toHaveLength(5);
+    expect(Math.max(...records.map((record) => record.totalHits))).toBe(6);
     expect(
       await prisma.rateLimitBucket.findUniqueOrThrow({
-        where: { key: input.key },
+        where: { key: 'login:client' },
       }),
-    ).toMatchObject({ count: 6, resetAt: BigInt(now + input.windowMs) });
+    ).toMatchObject({ count: 6, resetAt: BigInt(now + 60_000) });
+  });
+
+  it('blocks until the fixed window resets and reports the wait in seconds', async () => {
+    const time = vi.spyOn(Date, 'now').mockReturnValue(now);
+    for (let i = 0; i < 5; i++) await consume(store);
+    time.mockReturnValue(now + 10_500);
+    expect(await consume(store)).toEqual({
+      totalHits: 6,
+      timeToExpire: 50,
+      isBlocked: true,
+      timeToBlockExpire: 50,
+    });
+    time.mockReturnValue(now + 60_000);
+    expect(await consume(store)).toMatchObject({
+      totalHits: 1,
+      isBlocked: false,
+      timeToBlockExpire: 0,
+    });
   });
 
   it('persists counters across adapter instances without extending the fixed window', async () => {
-    await store.consume(input);
-    const restartedStore = new PrismaRateLimitStore(otherPrisma);
-    expect(
-      await restartedStore.consume({ ...input, now: now + 10_000 }),
-    ).toEqual({
-      count: 2,
-      resetAt: now + input.windowMs,
-    });
-    expect(
-      await restartedStore.consume({ ...input, now: now + input.windowMs }),
-    ).toEqual({
-      count: 1,
-      resetAt: now + 2 * input.windowMs,
+    const time = vi.spyOn(Date, 'now').mockReturnValue(now);
+    await consume(store);
+    time.mockReturnValue(now + 10_000);
+    expect(await consume(new PrismaRateLimitStore(otherPrisma))).toMatchObject({
+      totalHits: 2,
+      timeToExpire: 50,
     });
   });
 
   it('keeps separate endpoint or client keys in independent buckets', async () => {
-    await store.consume(input);
-    await store.consume(input);
-    expect(
-      await store.consume({ ...input, key: 'register:client' }),
-    ).toMatchObject({ count: 1 });
-    expect(
-      await store.consume({ ...input, key: 'login:other-client' }),
-    ).toMatchObject({ count: 1 });
-    expect(await store.consume(input)).toMatchObject({ count: 3 });
+    await consume(store);
+    await consume(store);
+    expect(await consume(store, 'register:client')).toMatchObject({
+      totalHits: 1,
+    });
+    expect(await consume(store, 'login:other-client')).toMatchObject({
+      totalHits: 1,
+    });
+    expect(await consume(store)).toMatchObject({ totalHits: 3 });
   });
 });

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { MailError, MailSmtpError } from '@nestjs/mail';
 import identityMailConfig from '../../../../config/identity-mail.config.js';
 import type { Prisma } from '../../../../platform/database/generated/client.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
@@ -139,7 +140,10 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
             lastError: null,
           },
         });
-      } catch {
+      } catch (error) {
+        this.logger.error(
+          `Identity email ${message.id} was not delivered: ${deliveryFailure(error)}`,
+        );
         await this.prisma.identityMail.updateMany({
           where: { id: message.id, lockedUntil },
           data: {
@@ -182,4 +186,17 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
       },
     });
   }
+}
+
+// Name and codes only: SMTP error messages can carry recipient addresses.
+function deliveryFailure(error: unknown): string {
+  if (error instanceof MailSmtpError) {
+    return [error.name, error.command, error.code, error.enhancedCode]
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (error instanceof MailError) {
+    return [error.name, error.code].filter(Boolean).join(' ');
+  }
+  return error instanceof Error ? error.name : 'unknown error';
 }

@@ -25,16 +25,16 @@ import { AccessTokenGuard } from '../guards/access-token.guard.js';
 import { CurrentUserId } from '../decorators/current-user-id.decorator.js';
 import { CurrentSessionId } from '../decorators/current-session-id.decorator.js';
 import { AuthSessionResponse } from '../dto/auth/auth-session.response.js';
-import { IdentityRateLimit } from '../decorators/identity-rate-limit.decorator.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
-@IdentityRateLimit({ scope: 'identity.auth', limit: 120, windowMs: 60_000 })
+@Throttle({ default: { limit: 120, ttl: 60_000 } })
 @UseFilters(AuthExceptionFilter)
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
-  @IdentityRateLimit({ scope: 'login', limit: 10 })
+  @Throttle({ default: { limit: 10 } })
   @HttpCode(200)
   async login(@Body() dto: LoginRequest): Promise<AuthTokenResponse> {
     const result = await this.authService.login({
@@ -46,7 +46,7 @@ export class AuthController {
   }
 
   @Post('register')
-  @IdentityRateLimit({ scope: 'register', limit: 5 })
+  @Throttle({ default: { limit: 5 } })
   @HttpCode(201)
   async register(
     @Body() request: RegisterRequest,
@@ -63,7 +63,7 @@ export class AuthController {
   }
 
   @Post('refresh')
-  @IdentityRateLimit({ scope: 'refresh', limit: 30 })
+  @Throttle({ default: { limit: 30 } })
   @HttpCode(200)
   async refresh(@Body() dto: RefreshRequest): Promise<AuthTokenResponse> {
     const result = await this.authService.refresh(dto.refreshToken);
@@ -72,7 +72,6 @@ export class AuthController {
   }
 
   @Post('logout')
-  @IdentityRateLimit({ scope: 'logout' })
   @HttpCode(204)
   @UseGuards(AccessTokenGuard)
   async logout(
@@ -83,7 +82,6 @@ export class AuthController {
   }
 
   @Post('logout-all')
-  @IdentityRateLimit({ scope: 'logout-all' })
   @HttpCode(204)
   @UseGuards(AccessTokenGuard)
   async logoutAll(@CurrentUserId() userId: string): Promise<void> {
@@ -91,7 +89,6 @@ export class AuthController {
   }
 
   @Get('sessions')
-  @IdentityRateLimit({ scope: 'sessions' })
   @UseGuards(AccessTokenGuard)
   async sessions(
     @CurrentUserId() userId: string,
@@ -101,7 +98,6 @@ export class AuthController {
   }
 
   @Delete('sessions/:sessionId')
-  @IdentityRateLimit({ scope: 'revoke-session' })
   @HttpCode(204)
   @UseGuards(AccessTokenGuard)
   async revokeSession(

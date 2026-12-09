@@ -23,17 +23,16 @@ import {
 import { UsersExceptionFilter } from '../filters/users-exception.filter.js';
 import { AccessTokenGuard } from '../guards/access-token.guard.js';
 import { ChangeEmailRequest } from '../dto/account-actions/account-action.request.js';
-import { IdentityRateLimit } from '../decorators/identity-rate-limit.decorator.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('user')
-@IdentityRateLimit({ scope: 'identity.users', limit: 120, windowMs: 60_000 })
+@Throttle({ default: { limit: 120, ttl: 60_000 } })
 @UseGuards(AccessTokenGuard)
 @UseFilters(UsersExceptionFilter)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
-  @IdentityRateLimit({ scope: 'get-profile' })
   async getProfile(
     @CurrentUserId() userId: string,
   ): Promise<UserProfileResponse> {
@@ -41,7 +40,6 @@ export class UsersController {
   }
 
   @Patch('me')
-  @IdentityRateLimit({ scope: 'update-profile' })
   async updateProfile(
     @CurrentUserId() userId: string,
     @Body() request: UpdateProfileDto,
@@ -56,7 +54,7 @@ export class UsersController {
   }
 
   @Post('me/change-password')
-  @IdentityRateLimit({ scope: 'change-password', limit: 10 })
+  @Throttle({ default: { limit: 10 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @CurrentUserId() userId: string,
@@ -69,7 +67,7 @@ export class UsersController {
   }
 
   @Post('me/change-email')
-  @IdentityRateLimit({ scope: 'change-email', limit: 5, windowMs: 15 * 60_000 })
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   async changeEmail(
     @CurrentUserId() userId: string,
@@ -84,7 +82,7 @@ export class UsersController {
   }
 
   @Delete('me')
-  @IdentityRateLimit({ scope: 'delete-account', limit: 10 })
+  @Throttle({ default: { limit: 10 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteAccount(
     @CurrentUserId() userId: string,

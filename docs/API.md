@@ -112,7 +112,7 @@ Response `202` của forgot-password và verification-request luôn là `{"messa
 | 429 | Vượt rate limit, kèm header `Retry-After` |
 
 - **Dạng lỗi:** `{"statusCode":400,"message":"...","error":"Bad Request"}`. Lỗi validation có thể trả `message` là mảng. Không bao giờ trả stack trace hay chi tiết SQL.
-- **Rate limit** (theo IP và handler, lưu trong SQLite):
+- **Rate limit** (`@nestjs/throttler`, theo IP và handler, bộ đếm lưu trong SQLite):
 
   | Handler | Giới hạn |
   |---|---|
@@ -124,7 +124,7 @@ Response `202` của forgot-password và verification-request luôn là `{"messa
   | Đặt hàng (`POST /orders`) | 10/phút |
   | Upload ảnh (`POST /media/assets`) | 30/phút |
 
-  Module khác gắn giới hạn bằng `IdentityRateLimit` lấy từ `identity/contracts/identity.http.ts`; guard toàn cục của Identity tự áp dụng. Đọc catalog không bị giới hạn: web gọi chúng qua cache phía server, không kèm IP khách, nên mọi người dùng sẽ chung một bộ đếm.
+  Gắn `@Throttle({ default: { limit, ttl } })` lên controller hoặc handler; guard toàn cục `RateLimitGuard` của Identity chỉ đếm route có decorator này. `PrismaRateLimitStore` hiện thực `ThrottlerStorage` để bộ đếm không mất khi restart và dùng chung giữa các process. Response của route bị giới hạn có thêm header `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. Đọc catalog không bị giới hạn: web gọi chúng qua cache phía server, không kèm IP khách, nên mọi người dùng sẽ chung một bộ đếm.
 
 - **Proxy (`TRUST_PROXY`):** mặc định `loopback`: chỉ tin `X-Forwarded-For` khi request đến từ proxy chạy cùng máy (nginx, hoặc server Next.js của `app/web`). Có thể đặt số hop (`1`), danh sách địa chỉ/subnet (`10.0.0.0/8, loopback`), hoặc `false` khi client gọi thẳng API. Giá trị `true` bị từ chối khi khởi động, vì nó cho client tự khai IP.
   - Next.js chỉ điền `X-Forwarded-For` khi request **chưa có** header này, không nối thêm IP thật. Vì vậy khi deploy phải đặt một proxy (nginx, Caddy, load balancer) **trước** Next.js và cho nó nối IP thật vào header (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). Để Next.js nhận request trực tiếp từ Internet thì client gửi header giả là né được rate limit.

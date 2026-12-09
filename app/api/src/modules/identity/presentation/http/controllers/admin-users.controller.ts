@@ -26,21 +26,16 @@ import {
 import { UsersExceptionFilter } from '../filters/users-exception.filter.js';
 import { AccessTokenGuard } from '../guards/access-token.guard.js';
 import { AdminRoleGuard } from '../guards/admin-role.guard.js';
-import { IdentityRateLimit } from '../decorators/identity-rate-limit.decorator.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('admin/users')
-@IdentityRateLimit({
-  scope: 'identity.admin-users',
-  limit: 120,
-  windowMs: 60_000,
-})
+@Throttle({ default: { limit: 120, ttl: 60_000 } })
 @UseGuards(AccessTokenGuard, AdminRoleGuard)
 @UseFilters(UsersExceptionFilter)
 export class AdminUsersController {
   constructor(private readonly usersService: AdminUsersService) {}
 
   @Get()
-  @IdentityRateLimit({ scope: 'list' })
   async list(@Query() query: ListUsersRequest) {
     const result = await this.usersService.list(query);
     return {
@@ -50,7 +45,6 @@ export class AdminUsersController {
   }
 
   @Get(':id')
-  @IdentityRateLimit({ scope: 'get' })
   async get(
     @Param('id', new ParseUUIDPipe({ version: '4' })) userId: string,
   ): Promise<UserProfileResponse> {
@@ -58,7 +52,6 @@ export class AdminUsersController {
   }
 
   @Patch(':id/status')
-  @IdentityRateLimit({ scope: 'update-status' })
   async updateStatus(
     @CurrentUserId() actorId: string,
     @Param('id', new ParseUUIDPipe({ version: '4' })) userId: string,
@@ -70,7 +63,6 @@ export class AdminUsersController {
   }
 
   @Patch(':id/role')
-  @IdentityRateLimit({ scope: 'update-role' })
   async updateRole(
     @CurrentUserId() actorId: string,
     @Param('id', new ParseUUIDPipe({ version: '4' })) userId: string,
@@ -82,7 +74,6 @@ export class AdminUsersController {
   }
 
   @Delete(':id')
-  @IdentityRateLimit({ scope: 'delete' })
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @CurrentUserId() actorId: string,

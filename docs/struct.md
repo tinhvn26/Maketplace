@@ -36,7 +36,7 @@ identity/
 │   ├── users/                        # UsersService (hồ sơ, credential, xoá), AdminUsersService; record/result
 │   ├── account-actions/              # AccountActionsService: xác minh, reset OTP, đổi email
 │   └── ports/                        # user, session, account-action repository; password-hasher, token-issuer,
-│                                     # identity-mailer, message-builder, rate-limit-store, logger, email-verification-requester
+│                                     # identity-mailer, message-builder, logger, email-verification-requester
 ├── infrastructure/
 │   ├── persistence/                  # prisma-user, -session, -account-action repository; prisma-rate-limit.store
 │   ├── security/                     # jwt-token.issuer, scrypt-password.hasher
@@ -46,8 +46,8 @@ identity/
     └── http/
         ├── controllers/              # auth, users, admin-users, account-actions
         ├── dto/{auth,users,account-actions}/
-        ├── guards/                   # access-token, admin-role, identity-rate-limit
-        ├── decorators/               # current-user-id, current-session-id, identity-rate-limit
+        ├── guards/                   # access-token, admin-role, rate-limit (ThrottlerGuard chỉ áp dụng cho route có @Throttle)
+        ├── decorators/               # current-user-id, current-session-id
         └── filters/                  # auth, users, account-actions
 ```
 
