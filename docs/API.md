@@ -121,8 +121,13 @@ Response `202` của forgot-password và verification-request luôn là `{"messa
   | refresh | 30/phút |
   | recovery, verification, change-email | 5/15 phút |
   | Identity còn lại | 120/phút |
+  | Đặt hàng (`POST /orders`) | 10/phút |
+  | Upload ảnh (`POST /media/assets`) | 30/phút |
 
-- **Proxy:** mặc định không tin `X-Forwarded-For`; chạy sau reverse proxy thì phải cấu hình trusted proxy.
+  Module khác gắn giới hạn bằng `IdentityRateLimit` lấy từ `identity/contracts/identity.http.ts`; guard toàn cục của Identity tự áp dụng. Đọc catalog không bị giới hạn: web gọi chúng qua cache phía server, không kèm IP khách, nên mọi người dùng sẽ chung một bộ đếm.
+
+- **Proxy (`TRUST_PROXY`):** mặc định `loopback`: chỉ tin `X-Forwarded-For` khi request đến từ proxy chạy cùng máy (nginx, hoặc server Next.js của `app/web`). Có thể đặt số hop (`1`), danh sách địa chỉ/subnet (`10.0.0.0/8, loopback`), hoặc `false` khi client gọi thẳng API. Giá trị `true` bị từ chối khi khởi động, vì nó cho client tự khai IP.
+  - Next.js chỉ điền `X-Forwarded-For` khi request **chưa có** header này, không nối thêm IP thật. Vì vậy khi deploy phải đặt một proxy (nginx, Caddy, load balancer) **trước** Next.js và cho nó nối IP thật vào header (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). Để Next.js nhận request trực tiếp từ Internet thì client gửi header giả là né được rate limit.
 - **Cache:** response Identity có `Cache-Control: no-store`.
 
 ## Inventory

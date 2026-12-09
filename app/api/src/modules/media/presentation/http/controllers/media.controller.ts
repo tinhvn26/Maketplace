@@ -23,7 +23,10 @@ import { MediaService } from '../../../application/media.service.js';
 import type { MediaActor } from '../../../contracts/media.api.js';
 import { MEDIA_MAX_BYTES } from '../../../domain/entities/media-asset.js';
 import { MediaValidationError } from '../../../domain/errors/media.errors.js';
-import type { AuthenticatedRequest } from '../../../../identity/contracts/identity.http.js';
+import {
+  IdentityRateLimit,
+  type AuthenticatedRequest,
+} from '../../../../identity/contracts/identity.http.js';
 import { MediaAuthenticatedGuard } from '../guards/media-authenticated.guard.js';
 import { MediaExceptionFilter } from '../filters/media-exception.filter.js';
 import { isUserRole } from '../../../../identity/contracts/identity.roles.js';
@@ -45,6 +48,7 @@ export class MediaController {
   constructor(private readonly media: MediaService) {}
 
   @Post()
+  @IdentityRateLimit({ scope: 'media.upload', limit: 30 })
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: MEDIA_MAX_BYTES, files: 1, fields: 1, parts: 2 },

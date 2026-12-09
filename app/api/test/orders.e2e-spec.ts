@@ -171,6 +171,13 @@ describe('Orders', () => {
     await get('/admin/orders', buyer).expect(403);
   });
 
+  it('rate-limits checkout per client', async () => {
+    for (let i = 0; i < 10; i++) await post('/orders', buyer, {}).expect(400);
+    const blocked = await post('/orders', buyer, {}).expect(429);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    await get('/orders', buyer).expect(200);
+  });
+
   it('places, replays and splits orders', async () => {
     const body = checkout('replay-key-1', both());
     const first = await post('/orders', buyer, body).expect(201);

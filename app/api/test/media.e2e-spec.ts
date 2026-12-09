@@ -206,6 +206,13 @@ describe('Media upload, image delivery and usage protection', () => {
     },
   );
 
+  it('rate-limits uploads per client before reading the file', async () => {
+    for (let i = 0; i < 30; i++)
+      await test.http().post('/media/assets').expect(401);
+    const blocked = await upload(Buffer.from('not read')).expect(429);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
   it('uses decoded content rather than attacker-controlled MIME and file names', async () => {
     const marker = Buffer.from('untrusted trailing metadata must be discarded');
     const response = await upload(
