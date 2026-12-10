@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft, MapPin } from "lucide-react";
 import { getShop } from "@/features/catalog/api";
 import { formatVnd } from "@/shared/lib/money";
 import { Stars } from "@/shared/ui/stars";
-import { CANCELLED_BY_LABEL } from "../orders";
 import { getMyOrder, getMyOrderReviews } from "../api";
-import { formatDateTime, LineImage, OrderLines, orderNumber, ShopLabel, StatusBadge } from "./order-parts";
+import { LineImage, OrderLines, orderNumber, OrderProgress, ShopLabel, StatusBadge } from "./order-parts";
 import { CancelOrder } from "./cancel-order";
 import { ReviewLine } from "./review-line";
 
@@ -18,13 +17,6 @@ export async function OrderDetail({ params }: { params: Promise<{ id: string }> 
     order.shopId ? getShop(order.shopId) : null,
     order.status === "DELIVERED" ? getMyOrderReviews(order.id) : [],
   ]);
-
-  const steps = [
-    { label: "Đã đặt hàng", at: order.createdAt },
-    { label: "Người bán xác nhận", at: order.confirmedAt },
-    { label: "Đang giao", at: order.shippedAt },
-    { label: "Đã giao", at: order.deliveredAt },
-  ];
 
   return (
     <div className="space-y-3">
@@ -43,32 +35,7 @@ export async function OrderDetail({ params }: { params: Promise<{ id: string }> 
           </h1>
           <StatusBadge status={order.status} />
         </div>
-        {order.status === "CANCELLED" ? (
-          <div className="rounded bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
-            <p>
-              Đã huỷ bởi <span className="font-medium text-zinc-900">{CANCELLED_BY_LABEL[order.cancelledBy ?? ""] ?? "hệ thống"}</span>
-              {order.cancelledAt && <> lúc {formatDateTime(order.cancelledAt)}</>}.
-            </p>
-            {order.cancelReason && <p className="mt-1">Lý do: {order.cancelReason}</p>}
-          </div>
-        ) : (
-          <ol className="grid gap-3 sm:grid-cols-4">
-            {steps.map((step) => (
-              <li key={step.label} className={`flex items-start gap-2 sm:flex-col ${step.at ? "" : "opacity-50"}`}>
-                <span
-                  aria-hidden
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${step.at ? "border-green-600 bg-green-600 text-white" : "border-zinc-300 text-transparent"}`}
-                >
-                  <Check className="size-4" strokeWidth={2} />
-                </span>
-                <span className="text-sm">
-                  <span className="block font-medium text-zinc-900">{step.label}</span>
-                  <span className="text-zinc-500">{step.at ? formatDateTime(step.at) : "Chưa tới"}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
+        <OrderProgress order={order} />
         {order.status === "PLACED" && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
             <p className="text-sm text-zinc-600">Bạn có thể huỷ đơn khi người bán chưa xác nhận.</p>

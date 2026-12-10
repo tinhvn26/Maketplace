@@ -18,6 +18,7 @@ const columns: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/register", label: "Đăng ký" },
       { href: "/forgot-password", label: "Quên mật khẩu" },
       { href: "/account", label: "Tài khoản của tôi" },
+      { href: "/seller", label: "Kênh người bán" },
     ],
   },
   {

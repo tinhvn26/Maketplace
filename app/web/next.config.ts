@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Product photos go through a Server Action; the API accepts up to 5 MiB (docs/Catalog.md, Media).
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [new URL("/media/assets/**", mediaBase)],
     // Local development serves media from the API on localhost, which the optimizer refuses by default.

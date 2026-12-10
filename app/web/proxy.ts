@@ -14,7 +14,7 @@ const refreshTokens = createRefresher(async (refreshToken, forwardedFor) => {
   return result.status === 400 || result.status === 401 ? { kind: "invalid" } : { kind: "unavailable" };
 });
 
-const SIGNED_IN_ONLY = /^\/(account|checkout)(\/|$)/;
+const SIGNED_IN_ONLY = /^\/(account|checkout|seller|admin)(\/|$)/;
 const GUESTS_ONLY = new Set(["/login", "/register"]);
 
 export async function proxy(request: NextRequest) {

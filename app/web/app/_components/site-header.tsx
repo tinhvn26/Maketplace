@@ -60,6 +60,14 @@ async function AccountArea() {
         <Link href="/account" className="block px-4 py-3 hover:bg-zinc-50">
           Tài khoản của tôi
         </Link>
+        <Link href="/seller" className="block px-4 py-3 hover:bg-zinc-50">
+          Kênh người bán
+        </Link>
+        {me.role === "ADMIN" && (
+          <Link href="/admin/reviews" className="block px-4 py-3 hover:bg-zinc-50">
+            Trang quản trị
+          </Link>
+        )}
         <Link href="/account/sessions" className="block px-4 py-3 hover:bg-zinc-50">
           Thiết bị đăng nhập
         </Link>

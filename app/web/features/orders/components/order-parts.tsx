@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { ImageOff, Store } from "lucide-react";
+import { Check, ImageOff, Store } from "lucide-react";
 import { formatVnd } from "@/shared/lib/money";
-import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "../orders";
+import { CANCELLED_BY_LABEL, ORDER_STATUS_LABEL, type Order, type OrderStatus } from "../orders";
 
 const statusTones: Record<OrderStatus, string> = {
   PLACED: "bg-amber-50 text-amber-800 ring-amber-200",
@@ -54,3 +54,42 @@ export function OrderLines({ order }: { order: Order }) {
 export const formatDateTime = (value: string) => new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
 export const orderNumber = (id: string) => `#${id.slice(0, 8).toUpperCase()}`;
+
+/** The four steps with their times, or who cancelled and why. */
+export function OrderProgress({ order }: { order: Order }) {
+  if (order.status === "CANCELLED")
+    return (
+      <div className="rounded bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
+        <p>
+          Đã huỷ bởi <span className="font-medium text-zinc-900">{CANCELLED_BY_LABEL[order.cancelledBy ?? ""] ?? "hệ thống"}</span>
+          {order.cancelledAt && <> lúc {formatDateTime(order.cancelledAt)}</>}.
+        </p>
+        {order.cancelReason && <p className="mt-1">Lý do: {order.cancelReason}</p>}
+      </div>
+    );
+
+  const steps = [
+    { label: "Đã đặt hàng", at: order.createdAt },
+    { label: "Người bán xác nhận", at: order.confirmedAt },
+    { label: "Đang giao", at: order.shippedAt },
+    { label: "Đã giao", at: order.deliveredAt },
+  ];
+  return (
+    <ol className="grid gap-3 sm:grid-cols-4">
+      {steps.map((step) => (
+        <li key={step.label} className={`flex items-start gap-2 sm:flex-col ${step.at ? "" : "opacity-50"}`}>
+          <span
+            aria-hidden
+            className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${step.at ? "border-green-600 bg-green-600 text-white" : "border-zinc-300 text-transparent"}`}
+          >
+            <Check className="size-4" strokeWidth={2} />
+          </span>
+          <span className="text-sm">
+            <span className="block font-medium text-zinc-900">{step.label}</span>
+            <span className="text-zinc-500">{step.at ? formatDateTime(step.at) : "Chưa tới"}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}

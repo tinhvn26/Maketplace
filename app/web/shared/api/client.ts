@@ -9,6 +9,7 @@ export type ApiResult<T> = { ok: true; status: number; data: T } | ApiFailure;
 
 interface CallOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
+  /** Sent as JSON, except FormData, which goes as multipart (fetch writes the boundary header). */
   body?: unknown;
   token?: string;
   /** The browser's X-Forwarded-For, so the API rate-limits the real client instead of this server. */
@@ -17,7 +18,8 @@ interface CallOptions {
 
 export async function callApi<T = undefined>(path: string, options: CallOptions = {}): Promise<ApiResult<T>> {
   const requestHeaders: Record<string, string> = { accept: "application/json" };
-  if (options.body !== undefined) requestHeaders["content-type"] = "application/json";
+  const multipart = options.body instanceof FormData;
+  if (options.body !== undefined && !multipart) requestHeaders["content-type"] = "application/json";
   if (options.token) requestHeaders.authorization = `Bearer ${options.token}`;
   if (options.forwardedFor) requestHeaders["x-forwarded-for"] = options.forwardedFor;
 
@@ -26,7 +28,7 @@ export async function callApi<T = undefined>(path: string, options: CallOptions 
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? "GET",
       headers: requestHeaders,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.body === undefined ? undefined : multipart ? (options.body as FormData) : JSON.stringify(options.body),
       cache: "no-store",
     });
   } catch {
@@ -50,6 +52,7 @@ export async function callApi<T = undefined>(path: string, options: CallOptions 
     validation: Array.isArray(message) ? message.map(String) : null,
     retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
     code: typeof code === "string" ? code : null,
+    ...(typeof message === "string" && { message }),
   };
 }
 

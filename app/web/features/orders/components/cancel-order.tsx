@@ -6,10 +6,23 @@ import { buttonClass } from "@/shared/ui/ui";
 import { cancelOrder } from "../actions";
 import type { FormState } from "@/shared/lib/form-state";
 
-export function CancelOrder({ orderId, version }: { orderId: string; version: number }) {
+/** The buyer's cancel by default; sellers pass their own action, extra hidden fields and a required reason. */
+export function CancelOrder({
+  orderId,
+  version,
+  action: cancel = cancelOrder,
+  fields = {},
+  reasonRequired = false,
+}: {
+  orderId: string;
+  version: number;
+  action?: (state: FormState, form: FormData) => Promise<FormState>;
+  fields?: Record<string, string>;
+  reasonRequired?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const [state, action] = useActionState<FormState, FormData>(cancelOrder, {});
+  const [state, action] = useActionState<FormState, FormData>(cancel, {});
 
   useEffect(() => {
     if (state.success) dialog.current?.close();
@@ -33,15 +46,19 @@ export function CancelOrder({ orderId, version }: { orderId: string; version: nu
           <p className="text-sm text-zinc-600">Hàng sẽ được trả về kho. Bạn không thể khôi phục đơn sau khi huỷ.</p>
           <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="version" value={version} />
+          {Object.entries(fields).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           <div className="space-y-1.5">
             <label htmlFor="cancel-reason" className="block text-sm font-medium text-zinc-700">
-              Lý do (không bắt buộc)
+              {reasonRequired ? "Lý do (người mua sẽ thấy)" : "Lý do (không bắt buộc)"}
             </label>
             <textarea
               id="cancel-reason"
               name="reason"
               rows={3}
               maxLength={200}
+              required={reasonRequired}
               defaultValue={state.values?.reason}
               className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:border-brand focus:ring-2 focus:ring-brand/30 focus:outline-none"
             />

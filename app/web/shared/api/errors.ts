@@ -7,6 +7,8 @@ export interface ApiFailure {
   retryAfter: number | null;
   /** Business error code from the API body (e.g. ORDER_PRICE_CHANGED); null when absent. */
   code: string | null;
+  /** The API's own sentence for a business error (already Vietnamese), for screens that show it as is. */
+  message?: string;
 }
 
 export type ErrorContext = "login" | "register" | "currentPassword" | "otp" | "token" | "email" | "generic";
