@@ -11,6 +11,7 @@ import {
   ShopAccessDeniedError,
   ShopNotFoundError,
   ShopUnavailableError,
+  ShopValidationError,
   ShopVersionConflictError,
 } from '../domain/errors/shop.errors.js';
 import {
@@ -18,7 +19,11 @@ import {
   mayManageShop,
 } from '../domain/policies/shop-access.policy.js';
 import type { ShopAccount } from '../domain/policies/shop-access.policy.js';
-import type { ShopRepository, ShopStore } from './ports/shop.repository.js';
+import type {
+  AdminShopQuery,
+  ShopRepository,
+  ShopStore,
+} from './ports/shop.repository.js';
 
 export class ShopsService implements ShopAccess {
   constructor(
@@ -47,6 +52,42 @@ export class ShopsService implements ShopAccess {
   async listMine(actor: ShopActor): Promise<Shop[]> {
     const account = await this.account(this.shops, actor);
     return this.shops.listByOwner(account.id);
+  }
+
+  /** Every shop with its owner, for the admin screens. */
+  async listForAdmin(query: AdminShopQuery, actor: ShopActor) {
+    const q = query.q?.trim() || undefined;
+    if (
+      !Number.isSafeInteger(query.page) ||
+      query.page < 1 ||
+      !Number.isSafeInteger(query.limit) ||
+      query.limit < 1 ||
+      query.limit > 100 ||
+      (query.page - 1) * query.limit > 2147483647 ||
+      (q !== undefined && Array.from(q).length > 100) ||
+      (query.status !== undefined &&
+        !['ACTIVE', 'SUSPENDED'].includes(query.status))
+    )
+      throw new ShopValidationError('Tìm kiếm hoặc phân trang cửa hàng không hợp lệ');
+    const account = await this.account(this.shops, actor);
+    if (account.role !== 'ADMIN')
+      throw new ShopAccessDeniedError('Cần quyền quản trị viên');
+    const result = await this.shops.listForAdmin({ ...query, q });
+    return {
+      items: result.items.map(({ shop, owner }) => ({
+        id: shop.id,
+        name: shop.name,
+        slug: shop.slug,
+        status: shop.status,
+        version: shop.version,
+        createdAt: new Date(shop.createdAt),
+        owner,
+      })),
+      total: result.total,
+      page: query.page,
+      limit: query.limit,
+      pages: Math.ceil(result.total / query.limit),
+    };
   }
 
   async getPublic(id: string) {

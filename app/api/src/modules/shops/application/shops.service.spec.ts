@@ -58,6 +58,19 @@ function setup() {
   );
   const repo = {
     ...store,
+    listForAdmin: vi.fn<ShopRepository['listForAdmin']>(async () => ({
+      items: [
+        {
+          shop: state.shop,
+          owner: {
+            fullName: 'Owner',
+            email: 'owner@example.com',
+            active: true,
+          },
+        },
+      ],
+      total: 21,
+    })),
     transaction: transaction as typeof transaction &
       ShopRepository['transaction'],
   } satisfies ShopRepository;
@@ -78,6 +91,46 @@ function setup() {
 }
 
 describe('ShopsService', () => {
+  it('lists shops with their owners for administrators only', async () => {
+    const { service, admin, actor, repo, shop } = setup();
+    const page = await service.listForAdmin(
+      { q: '  my ', page: 2, limit: 20 },
+      admin,
+    );
+    expect(repo.listForAdmin).toHaveBeenCalledWith({
+      q: 'my',
+      page: 2,
+      limit: 20,
+    });
+    expect(page).toEqual({
+      items: [
+        {
+          id: shop.id,
+          name: shop.name,
+          slug: shop.slug,
+          status: 'ACTIVE',
+          version: shop.version,
+          createdAt: shop.createdAt,
+          owner: {
+            fullName: 'Owner',
+            email: 'owner@example.com',
+            active: true,
+          },
+        },
+      ],
+      total: 21,
+      page: 2,
+      limit: 20,
+      pages: 2,
+    });
+    await expect(
+      service.listForAdmin({ page: 1, limit: 20 }, actor),
+    ).rejects.toBeInstanceOf(ShopAccessDeniedError);
+    await expect(
+      service.listForAdmin({ page: 1, limit: 101 }, admin),
+    ).rejects.toBeInstanceOf(ShopValidationError);
+  });
+
   it('creates shops for the authenticated actor, ignoring supplied owner or status fields', async () => {
     const { service, actor, repo } = setup();
     const input = {

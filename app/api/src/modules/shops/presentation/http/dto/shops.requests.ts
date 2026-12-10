@@ -1,8 +1,9 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -16,6 +17,32 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 const slug = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+export class ListShopsRequest {
+  @Type(() => Number)
+  @IsInt({ message: 'page phải là số nguyên.' })
+  @Min(1, { message: 'page phải lớn hơn hoặc bằng $constraint1.' })
+  @Max(2147483647, { message: 'page phải nhỏ hơn hoặc bằng $constraint1.' })
+  page = 1;
+
+  @Type(() => Number)
+  @IsInt({ message: 'limit phải là số nguyên.' })
+  @Min(1, { message: 'limit phải lớn hơn hoặc bằng $constraint1.' })
+  @Max(100, { message: 'limit phải nhỏ hơn hoặc bằng $constraint1.' })
+  limit = 20;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString({ message: 'q phải là chuỗi ký tự.' })
+  @MaxLength(100, { message: 'q không được vượt quá $constraint1 ký tự.' })
+  q?: string;
+
+  @IsOptional()
+  @IsIn(['ACTIVE', 'SUSPENDED'], {
+    message: 'status phải là ACTIVE hoặc SUSPENDED.',
+  })
+  status?: ShopStatus;
+}
 
 export class CreateShopRequest {
   @Transform(trim)

@@ -141,6 +141,62 @@ describe('ShopsService on PrismaShopRepository security transactions', () => {
     },
   );
 
+  it('lists shops newest first with their owners, filtered by name, slug and status', async () => {
+    const at = (minutes: number) => new Date(Date.UTC(2026, 10, 3, 1, minutes));
+    await prisma.shop.createMany({
+      data: [
+        {
+          id: 'tea',
+          ownerId: 'owner',
+          name: 'Trà Thái',
+          slug: 'tra-thai',
+          createdAt: at(1),
+          updatedAt: at(1),
+        },
+        {
+          id: 'pots',
+          ownerId: 'other',
+          name: 'Gốm Bát Tràng',
+          slug: 'gom-bat-trang',
+          status: 'SUSPENDED',
+          createdAt: at(2),
+          updatedAt: at(2),
+        },
+      ],
+    });
+    await prisma.user.update({
+      where: { id: 'other' },
+      data: { status: 'LOCKED' },
+    });
+
+    const all = await repository.listForAdmin({ page: 1, limit: 10 });
+    expect(all.total).toBe(2);
+    expect(all.items.map((row) => [row.shop.id, row.owner])).toEqual([
+      [
+        'pots',
+        { fullName: 'Other', email: 'other@example.com', active: false },
+      ],
+      ['tea', { fullName: 'Owner', email: 'owner@example.com', active: true }],
+    ]);
+    const bySlug = await repository.listForAdmin({
+      q: 'BAT',
+      page: 1,
+      limit: 10,
+    });
+    expect(bySlug.items.map((row) => row.shop.id)).toEqual(['pots']);
+    const active = await repository.listForAdmin({
+      status: 'ACTIVE',
+      page: 1,
+      limit: 10,
+    });
+    expect(active.items.map((row) => row.shop.id)).toEqual(['tea']);
+    const second = await repository.listForAdmin({ page: 2, limit: 1 });
+    expect(second).toMatchObject({
+      total: 2,
+      items: [{ shop: { id: 'tea' } }],
+    });
+  });
+
   it('rechecks live administrator privileges before committing a status change', async () => {
     const shop = await create();
     await prisma.user.update({

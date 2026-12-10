@@ -3,11 +3,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Prisma } from '../../../../platform/database/generated/client.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import {
+  activeAccountWhere,
   findActiveAccount,
   lockAccount,
 } from '../../../identity/contracts/identity.persistence.js';
 import type { ShopActor } from '../../contracts/shops.api.js';
 import type {
+  AdminShopQuery,
   ShopRepository,
   ShopStore,
   ShopWithOwnerState,
@@ -88,6 +90,56 @@ class PrismaShopStore implements ShopStore {
 export class PrismaShopRepository extends PrismaShopStore implements ShopRepository {
   constructor(private readonly prisma: PrismaService) {
     super(prisma);
+  }
+
+  async listForAdmin(query: AdminShopQuery) {
+    const where: Prisma.ShopWhereInput = {
+      ...(query.status && { status: query.status }),
+      ...(query.q && {
+        OR: [
+          { name: { contains: query.q } },
+          { slug: { contains: query.q.toLowerCase() } },
+        ],
+      }),
+    };
+    const [shops, total] = await this.prisma.$transaction([
+      this.prisma.shop.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+      }),
+      this.prisma.shop.count({ where }),
+    ]);
+    const ids = [...new Set(shops.map((shop) => shop.ownerId))];
+    const [owners, active] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, fullName: true, emailNormalized: true },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: ids }, ...activeAccountWhere },
+        select: { id: true },
+      }),
+    ]);
+    const activeIds = new Set(active.map((owner) => owner.id));
+    const byId = new Map(owners.map((owner) => [owner.id, owner]));
+    return {
+      items: shops.map((shop) => {
+        const owner = byId.get(shop.ownerId);
+        return {
+          shop: toShop(shop),
+          owner: owner
+            ? {
+                fullName: owner.fullName,
+                email: owner.emailNormalized,
+                active: activeIds.has(owner.id),
+              }
+            : null,
+        };
+      }),
+      total,
+    };
   }
 
   async transaction<T>(actorId: string, work: (store: ShopStore) => Promise<T>): Promise<T> {

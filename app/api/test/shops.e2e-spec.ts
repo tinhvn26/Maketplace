@@ -148,6 +148,40 @@ describe('Shops ownership and live availability', () => {
     ).toBe(0);
   });
 
+  it('lists every shop with its owner for administrators', async () => {
+    const { body: shop } = await create().expect(201);
+    await test
+      .http()
+      .get('/admin/shops')
+      .auth(owner.token, { type: 'bearer' })
+      .expect(403);
+    const { body } = await test
+      .http()
+      .get('/admin/shops?q=my&status=ACTIVE')
+      .auth(admin.token, { type: 'bearer' })
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(body).toMatchObject({ total: 1, page: 1, limit: 20, pages: 1 });
+    expect(body.items).toEqual([
+      expect.objectContaining({
+        id: shop.id,
+        status: 'ACTIVE',
+        version: 0,
+        owner: {
+          fullName: expect.any(String),
+          email: 'shop-owner@example.com',
+          active: true,
+        },
+      }),
+    ]);
+    expect(body.items[0]).not.toHaveProperty('ownerId');
+    await test
+      .http()
+      .get('/admin/shops?limit=101')
+      .auth(admin.token, { type: 'bearer' })
+      .expect(400);
+  });
+
   it('lets only administrators suspend/reactivate shops and removes suspended shops from selling/public access', async () => {
     const { body: shop } = await create().expect(201);
     await test
