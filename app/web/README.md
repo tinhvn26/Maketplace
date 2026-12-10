@@ -3,10 +3,11 @@
 Frontend Next.js 16 (App Router, Cache Components) + React 19 + Tailwind CSS 4. Hiện có:
 
 - **Tài khoản:** đăng ký, đăng nhập, khôi phục mật khẩu, hồ sơ, bảo mật, thiết bị đăng nhập.
-- **Người mua:** trang chủ, tìm kiếm có bộ lọc, chi tiết sản phẩm, trang shop, giỏ hàng, thanh toán khi nhận hàng, đơn mua (xem, huỷ).
-- **Demo:** nút "Dùng thử nhanh" trên trang đăng nhập khi bật `DEMO_MODE`.
+- **Người mua:** trang chủ, tìm kiếm có bộ lọc, chi tiết sản phẩm, trang shop, giỏ hàng, thanh toán khi nhận hàng, đơn mua (xem, huỷ, đánh giá).
+- **Kênh người bán** (`/seller`): mở shop, đăng sản phẩm có phân loại và ảnh rồi gửi duyệt, nhập và điều chỉnh tồn kho, xác nhận, giao và huỷ đơn.
+- **Quản trị** (`/admin`, chỉ ADMIN): duyệt sản phẩm (so với bản đang bán), đơn hàng toàn sàn, danh mục kèm thuộc tính phân loại, thương hiệu, tạm khoá shop, khoá và đổi vai trò người dùng.
 
-Kênh người bán và trang quản trị chưa có (giai đoạn 2, 3). Đặc tả: [docs/superpowers/specs/2026-12-02-web-buyer-design.md](../../docs/superpowers/specs/2026-12-02-web-buyer-design.md).
+Đặc tả phía người mua: [docs/superpowers/specs/2026-12-02-web-buyer-design.md](../../docs/superpowers/specs/2026-12-02-web-buyer-design.md).
 
 ## Chạy
 
@@ -27,26 +28,13 @@ Xem [.env.example](.env.example). Mọi biến đều chỉ dùng phía server.
 |---|---|
 | `API_URL` | Địa chỉ Next.js gọi tới backend. Mặc định `http://localhost:3000`. |
 | `MEDIA_BASE_URL` | Gốc URL ảnh mà backend trả về (`MEDIA_PUBLIC_BASE_URL` của API), dùng cho `next/image`. |
-| `DEMO_MODE` | `true` để hiện nút đăng nhập demo. |
-| `DEMO_PASSWORD` | Mật khẩu chung của tài khoản demo do seed tạo. Không bao giờ gửi xuống trình duyệt. |
-
-### Chạy với dữ liệu demo
-
-1. Tạo database demo và chạy backend ở cổng 3100 theo [app/api/demo/README.md](../api/demo/README.md).
-2. Chạy web trỏ vào backend đó (Git Bash):
-
-   ```bash
-   API_URL=http://localhost:3100 MEDIA_BASE_URL=http://localhost:3100 DEMO_MODE=true DEMO_PASSWORD=Demo@2026 npm run dev
-   ```
-
-   Trong Claude Code, cấu hình `web-demo` ở `.claude/launch.json` làm đúng việc này.
 
 ## Kiểm tra
 
 ```bash
 npx tsc --noEmit
 npm run lint
-npm test          # vitest: logic giỏ hàng, bộ lọc, chọn biến thể, đặt hàng, đăng nhập demo, kiến trúc
+npm test          # vitest: logic giỏ hàng, bộ lọc, chọn biến thể, đặt hàng, kiến trúc
 npm run build
 ```
 

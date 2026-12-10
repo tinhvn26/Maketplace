@@ -1,6 +1,6 @@
 # Marketplate
 
-Backend cho một sàn thương mại điện tử nhiều người bán: mỗi người bán mở shop, đăng sản phẩm chờ duyệt, quản lý tồn kho ở nhiều kho; khách xem sản phẩm và đặt hàng, đơn tự tách theo shop rồi đi qua xác nhận, giao, nhận hoặc huỷ.
+Sàn thương mại điện tử nhiều người bán, gồm backend NestJS và web Next.js cho người mua: mỗi người bán mở shop, đăng sản phẩm chờ duyệt, quản lý tồn kho ở nhiều kho; khách xem sản phẩm và đặt hàng, đơn tự tách theo shop rồi đi qua xác nhận, giao, nhận hoặc huỷ.
 
 Dự án cá nhân, tập trung vào **kiến trúc backend và tính đúng của nghiệp vụ**: phân quyền theo chủ sở hữu, chống ghi đè khi sửa đồng thời, không bán vượt tồn kho, và giữ ranh giới giữa các module bằng test tự động.
 
@@ -14,8 +14,11 @@ Dự án cá nhân, tập trung vào **kiến trúc backend và tính đúng c�
 | **Media** | Upload ảnh PNG/JPEG/WebP, kiểm tra nội dung ảnh thật, tạo thumbnail, chặn xoá ảnh đang được sản phẩm dùng |
 | **Inventory** | Qua HTTP: nhiều kho cho mỗi shop, nhập, điều chỉnh, chuyển kho kèm sổ biến động, xem còn/hết hàng. Contract `INVENTORY_RESERVATIONS` (không có endpoint, module Orders gọi trực tiếp): giữ hàng có hạn (TTL), tự tách một đơn ra nhiều kho, xác nhận, xuất theo từng kho, huỷ. Worker tự giải phóng hàng giữ quá hạn, có thể chạy thành tiến trình riêng |
 | **Orders** | Checkout idempotent: báo giá theo giá hiện tại, giữ hàng, tách một lần đặt thành một đơn cho mỗi shop, lưu snapshot giá và địa chỉ. Vòng đời `PLACED → CONFIRMED → SHIPPED → DELIVERED`, huỷ trả hàng về kho (không huỷ được khi đã xuất kho). API riêng cho người mua, chủ shop và admin. Thanh toán COD, chưa có phí ship |
+| **Web (người mua)** | Trang chủ, tìm kiếm có bộ lọc, chi tiết sản phẩm và chọn biến thể, trang shop, giỏ hàng lưu ở trình duyệt và báo giá lại theo giá hiện tại, đặt hàng COD, xem và huỷ đơn. Tài khoản: đăng ký, đăng nhập, khôi phục mật khẩu, hồ sơ, đổi email, quản lý thiết bị đăng nhập. Token nằm trong cookie `httpOnly`, trình duyệt không đọc được |
+| **Web (người bán)** | Mở shop, đăng sản phẩm có phân loại và ảnh, gửi duyệt và xem lý do bị từ chối, quản lý kho và tồn kho, xác nhận, giao và huỷ đơn của shop |
+| **Web (quản trị)** | Duyệt sản phẩm kèm danh sách thay đổi so với bản đang bán, xử lý đơn toàn sàn, danh mục và thuộc tính phân loại, thương hiệu, tạm khoá shop, khoá và đổi vai trò người dùng |
 
-Chưa làm: Cart, Payment, Notifications và giao diện web (`app/web` mới là khung Next.js).
+Chưa làm: giao diện cho sản phẩm và kho của chính sàn (hiện chỉ có API), module Cart phía server, thanh toán online, Notifications.
 
 ## Điểm kỹ thuật
 
@@ -41,12 +44,15 @@ Cần Node.js 24 trở lên. Backend chạy ở cổng `3000`, web ở cổng `3
 
 ## Kiểm thử
 
-Khoảng 770 unit/integration test và 160 e2e test qua HTTP. Integration test chạy trên SQLite tạm, áp dụng toàn bộ migration thật.
+Backend có 816 unit/integration test và 160 e2e test qua HTTP. Integration test chạy trên SQLite tạm, áp dụng toàn bộ migration thật. Web có 68 test cho logic giỏ hàng, bộ lọc, chọn biến thể, đặt hàng và ranh giới giữa các feature.
 
 ```bash
 cd app/api
 npm test           # unit + integration + kiểm tra kiến trúc
 npm run test:e2e   # e2e qua HTTP
+
+cd app/web
+npm test           # logic phía web + kiểm tra kiến trúc
 ```
 
 ## Tài liệu
@@ -66,6 +72,6 @@ npm run test:e2e   # e2e qua HTTP
 ```text
 app/
 ├── api/   # Backend NestJS: src/modules/{identity,shops,catalog,media,inventory,orders}
-└── web/   # Frontend Next.js (khung)
+└── web/   # Frontend Next.js: app/ (route), features/{auth,account,catalog,cart,checkout,orders,policies}, shared/
 docs/      # Tài liệu thiết kế
 ```
