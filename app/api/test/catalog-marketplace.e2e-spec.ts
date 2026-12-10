@@ -778,6 +778,19 @@ describe('Catalog marketplace integration', () => {
         })
         .expect(200)
     ).body as State;
+    const listed = (
+      await context
+        .http()
+        .get(base())
+        .set('Authorization', `Bearer ${owner}`)
+        .expect(200)
+    ).body.items as Array<{ id: string; review: unknown }>;
+    expect(
+      listed.find((item) => item.id === live.product.id)?.review,
+    ).toMatchObject({
+      open: 'PENDING',
+      lastReview: { status: 'APPROVED' },
+    });
     await context
       .http()
       .post(`/admin/catalog/reviews/${resubmitted.revision!.id}/reject`)
@@ -787,6 +800,18 @@ describe('Catalog marketplace integration', () => {
         note: 'Use a different photo',
       })
       .expect(200);
+    expect(
+      (
+        await context
+          .http()
+          .get(`${base()}/${live.product.id}`)
+          .set('Authorization', `Bearer ${owner}`)
+          .expect(200)
+      ).body,
+    ).toMatchObject({
+      revision: null,
+      lastReview: { status: 'REJECTED', note: 'Use a different photo' },
+    });
     await context
       .http()
       .delete(`/media/assets/${asset.id}`)

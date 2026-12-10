@@ -61,6 +61,13 @@ export class CatalogSellerService {
     return state;
   }
 
+  /** `get` plus the latest review decision, for the seller's product page. */
+  async details(shopId: string, id: string, actor: CatalogActor) {
+    const state = await this.get(shopId, id, actor);
+    const status = (await this.workflow.reviewStatuses([id])).get(id);
+    return { ...state, lastReview: status?.lastReview ?? null };
+  }
+
   async list(
     shopId: string,
     query: AdminProductListQuery,
@@ -69,8 +76,15 @@ export class CatalogSellerService {
     await this.shops.requireManageable(shopId, actor);
     const normalized = normalizeProductQuery({ ...query, shopId });
     const result = await this.catalog.listAdminProducts(normalized);
+    const statuses = await this.workflow.reviewStatuses(
+      result.items.map((item) => item.id),
+    );
     return {
-      ...result,
+      items: result.items.map((item) => ({
+        ...item,
+        review: statuses.get(item.id) ?? { open: null, lastReview: null },
+      })),
+      total: result.total,
       page: normalized.page,
       limit: normalized.limit,
       pages: Math.ceil(result.total / normalized.limit),

@@ -7,6 +7,7 @@ import type {
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { CatalogMutationContext } from '../../application/ports/catalog-actor.js';
 import type {
+  CatalogReviewStatus,
   CatalogWorkflowRepository,
   SellerProductState,
 } from '../../application/ports/catalog-workflow.repository.js';
@@ -49,6 +50,39 @@ export class PrismaCatalogWorkflowRepository implements CatalogWorkflowRepositor
       orderBy: { createdAt: 'desc' },
     });
     return { product, revision: revision ? this.revision(revision) : null };
+  }
+
+  async reviewStatuses(productIds: readonly string[]) {
+    const rows = await this.prisma.catalogReview.findMany({
+      where: { productId: { in: [...productIds] } },
+      select: {
+        productId: true,
+        status: true,
+        note: true,
+        reviewedBy: true,
+        updatedAt: true,
+      },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    });
+    const statuses = new Map<string, CatalogReviewStatus>();
+    for (const row of rows) {
+      const open = row.status === 'DRAFT' || row.status === 'PENDING';
+      // Proposals voided by a direct product save have no reviewer: nobody decided on them.
+      if (!open && !row.reviewedBy) continue;
+      const status = statuses.get(row.productId) ?? {
+        open: null,
+        lastReview: null,
+      };
+      if (open) status.open ??= row.status as 'DRAFT' | 'PENDING';
+      else
+        status.lastReview ??= {
+          status: row.status as 'APPROVED' | 'REJECTED',
+          note: row.note,
+          reviewedAt: row.updatedAt,
+        };
+      statuses.set(row.productId, status);
+    }
+    return statuses;
   }
 
   async saveRevision(

@@ -271,6 +271,69 @@ describe('Catalog workflow SQLite transaction boundaries', () => {
     }
   }, 15_000);
 
+  it('reports the open proposal and the latest decision of each product', async () => {
+    const live = await product('rejected-then-edited', true);
+    const rejected = await proposed(live, (aggregate) =>
+      aggregate.updateDetails({ name: 'First try' }, now),
+    );
+    await workflow.review(
+      rejected.revision!.id,
+      rejected.revision!.version,
+      false,
+      'Blurry photo',
+      admin,
+    );
+    const retry = Product.restore(live);
+    retry.updateDetails({ name: 'Second try' }, now);
+    await workflow.saveRevision(
+      retry.toSnapshot(),
+      live.version,
+      undefined,
+      seller,
+    );
+    const waiting = await product('waiting');
+    await workflow.submit(waiting.id, waiting.version, undefined, seller);
+    const untouched = await product('untouched');
+    const voided = await product('voided', true);
+    const draft = Product.restore(voided);
+    draft.updateDetails({ name: 'Unsent edit' }, now);
+    await workflow.saveRevision(
+      draft.toSnapshot(),
+      voided.version,
+      undefined,
+      seller,
+    );
+    const archived = Product.restore(voided);
+    archived.archive(now);
+    await catalog.saveProduct(archived.toSnapshot(), voided.version, {
+      ...seller,
+      action: 'SELLER_ARCHIVE_PRODUCT',
+    });
+
+    const statuses = await workflow.reviewStatuses([
+      live.id,
+      waiting.id,
+      untouched.id,
+      voided.id,
+    ]);
+
+    expect(statuses.get(live.id)).toEqual({
+      open: 'DRAFT',
+      lastReview: {
+        status: 'REJECTED',
+        note: 'Blurry photo',
+        reviewedAt: expect.any(Date),
+      },
+    });
+    expect(statuses.get(waiting.id)).toEqual({
+      open: 'PENDING',
+      lastReview: null,
+    });
+    expect(statuses.has(untouched.id)).toBe(false);
+    // Archiving voids the unsent edit; that is not a rejection by anyone.
+    expect(statuses.has(voided.id)).toBe(false);
+  });
+
   it('rejects a stale proposal revision without changing the live aggregate', async () => {
     const original = await product('revision-race', true);
     const initial = Product.restore(original);

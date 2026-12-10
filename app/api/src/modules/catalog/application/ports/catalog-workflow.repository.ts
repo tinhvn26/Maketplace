@@ -22,8 +22,26 @@ export interface SellerProductState {
   revision: CatalogRevision | null;
 }
 
+export interface CatalogReviewOutcome {
+  status: 'APPROVED' | 'REJECTED';
+  note: string | null;
+  reviewedAt: Date;
+}
+
+export interface CatalogReviewStatus {
+  /** The proposal being edited or waiting for review. */
+  open: 'DRAFT' | 'PENDING' | null;
+  /** The latest administrator decision, so sellers can read why a proposal was rejected. */
+  lastReview: CatalogReviewOutcome | null;
+}
+
 export interface CatalogWorkflowRepository {
   load(productId: string, shopId: string): Promise<SellerProductState | null>;
+
+  /** Products with neither an open proposal nor an administrator decision are absent from the map. */
+  reviewStatuses(
+    productIds: readonly string[],
+  ): Promise<Map<string, CatalogReviewStatus>>;
 
   saveRevision(
     product: ProductSnapshot,

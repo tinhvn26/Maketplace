@@ -84,7 +84,7 @@ export class SellerCatalogController {
     @Param('id', uuid()) id: string,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.catalog.get(shopId, id, catalogActor(request));
+    return this.catalog.details(shopId, id, catalogActor(request));
   }
   @Patch(':id')
   update(

@@ -122,12 +122,16 @@ Route admin và seller cần Bearer token, và response của chúng có `Cache-
 
 | Route | Body |
 |---|---|
-| `GET /`, `GET /:id` | `/:id` trả `{product, revision}`; `revision` là null nếu không có |
+| `GET /` | Trang sản phẩm của shop (`page`, `limit`, `status`). Mỗi item có thêm `review: {open, lastReview}` |
+| `GET /:id` | `{product, revision, lastReview}`; `revision` là bản đang sửa hoặc đang chờ duyệt, null nếu không có |
 | `POST /` | Giống body tạo product của admin; shop lấy từ route |
 | `PATCH /:id` | `{version, revisionVersion?, name?, slug?, categoryId?, brandId?, description?, images?}` |
 | `POST /:id/variants`, `PATCH /:id/variants/:variantId` | Giống admin, cộng thêm `revisionVersion?` |
 | `POST /:id/submit`, `/withdraw` | `{version, revisionVersion}` (submit có thể bỏ `revisionVersion`) |
 | `POST /:id/{unpublish,archive,restore}` | `{version}`. Muốn công khai lại phải submit và được duyệt |
+
+- `open`: trạng thái của revision đang mở (`DRAFT` hoặc `PENDING`), null nếu không có.
+- `lastReview`: quyết định gần nhất của ADMIN, `{status: APPROVED/REJECTED, note, reviewedAt}`, null nếu chưa từng được duyệt. Người bán đọc lý do từ chối ở `note`. Revision bị huỷ tự động khi product được lưu thẳng (ngừng bán, lưu trữ, ADMIN sửa; `note = PRODUCT_CHANGED`, không có người duyệt) không tính là quyết định. Response của các thao tác ghi không có trường này.
 
 ### Shops
 
@@ -137,6 +141,7 @@ Route admin và seller cần Bearer token, và response của chúng có `Cache-
 | `GET /shops/me` | Đăng nhập | Các shop của mình |
 | `GET /shops/:id` | Public | Chỉ trả shop đang hoạt động |
 | `PATCH /shops/:id` | Chủ shop / ADMIN | `{version, name?, slug?}` |
+| `GET /admin/shops` | ADMIN | `q?` (tên hoặc slug), `status?`, `page?`, `limit?` (≤100). Trả `{items, total, page, limit, pages}`, mới nhất trước; mỗi item có `owner: {fullName, email, active}`, null nếu tài khoản chủ shop không còn |
 | `PATCH /admin/shops/:id/status` | ADMIN | `{version, status: ACTIVE / SUSPENDED}` |
 
 Khi shop bị SUSPENDED hoặc chủ shop bị khoá/xoá, sản phẩm của shop biến mất khỏi kết quả bán, không báo giá được, và mọi thao tác quản lý shop đều bị chặn.
